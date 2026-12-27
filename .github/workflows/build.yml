@@ -49,6 +49,21 @@ jobs:
       - name: Derle (Windows x64, self-contained)
         run: dotnet publish Aria.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:Version=${{ steps.ver.outputs.version }} -o out
 
+      - name: Sunucu modu Windows'ta açılıyor mu
+        shell: pwsh
+        run: |
+          $p = Start-Process out\Aria.exe -ArgumentList '--server' -PassThru
+          $ok = $false
+          foreach ($i in 1..30) {
+            Start-Sleep 1
+            try { if ((Invoke-RestMethod http://127.0.0.1:47831/health).ok) { $ok = $true; break } } catch { }
+          }
+          if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force }
+          if (-not $ok) {
+            Get-Content "$env:APPDATA\Aria\server\server.log", "$env:APPDATA\Aria\crash.log" -ErrorAction SilentlyContinue
+            throw 'Sunucu /health cevabı vermedi.'
+          }
+
       - name: Açılış denemesi (bilgi amaçlı)
         continue-on-error: true
         shell: pwsh
@@ -58,6 +73,10 @@ jobs:
           if ($p.HasExited) { throw "Aria.exe kapandı, çıkış kodu $($p.ExitCode)" }
           Stop-Process -Id $p.Id -Force
           Write-Host 'Aria.exe 15 saniye açık kaldı.'
+      - name: Deneme süreçlerini kapat
+        if: always()
+        shell: pwsh
+        run: Get-Process Aria -ErrorAction SilentlyContinue | Stop-Process -Force
 
       - name: Kurulum ve ZIP paketi
         shell: pwsh
