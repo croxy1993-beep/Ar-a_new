@@ -26,10 +26,10 @@ public sealed class RemoteServer : IDisposable
     readonly Dictionary<string, (DateTime start, int count)> _rate = new();
 
     public int Port { get; private set; }
-    public string Token { get; set; } = "";
+    public RemoteDevices Devices = new();
     public bool IsRunning => _listener != null;
     public DateTime LastRequest { get; private set; } = DateTime.MinValue;
-    // İkinci parametre her zaman isteği yapan telefonun IP adresidir.
+    // İkinci parametre her zaman isteği yapan eşleşmiş cihazın kimliğidir.
     public Func<string, string, Task<string>>? Ask;
     public Func<string, string, Task<string>>? Command;
     public Func<string>? Status;
@@ -76,6 +76,35 @@ public sealed class RemoteServer : IDisposable
     {
         var p = a.Split('.');
         return p.Length == 4 && p[0] == "172" && int.TryParse(p[1], out var s) && s >= 16 && s <= 31;
+    }
+
+    static bool IsCarrierRange(IPAddress ip)
+    {
+        var b = ip.GetAddressBytes();
+        return ip.AddressFamily == AddressFamily.InterNetwork && b[0] == 100 && b[1] >= 64 && b[1] <= 127;
+    }
+
+    /// <summary>
+    /// Ev ağı her zaman; 100.64.0.0/10 ise yalnızca istek bu bilgisayarın Tailscale adresine geldiyse kabul edilir.
+    /// </summary>
+    public static bool IsAllowedPeer(IPAddress remote, IPAddress local, Func<IPAddress, bool> isTailscale)
+    {
+        if (remote.IsIPv4MappedToIPv6) remote = remote.MapToIPv4();
+        if (local.IsIPv4MappedToIPv6) local = local.MapToIPv4();
+        return IsPrivate(remote) || (IsCarrierRange(remote) && IsCarrierRange(local) && isTailscale(local));
+    }
+
+    public static IPAddress? TailscaleAddress()
+    {
+        try
+        {
+            return System.Net.NetworkInformation.NetworkInterface.GetAllNetworkInterfaces()
+                .Where(n => n.OperationalStatus == System.Net.NetworkInformation.OperationalStatus.Up
+                            && (n.Name + " " + n.Description).Contains("Tailscale", StringComparison.OrdinalIgnoreCase))
+                .SelectMany(n => n.GetIPProperties().UnicastAddresses)
+                .Select(a => a.Address).FirstOrDefault(IsCarrierRange);
+        }
+        catch (System.Net.NetworkInformation.NetworkInformationException) { return null; }
     }
 
     static bool IsPrivate(IPAddress ip)
@@ -283,7 +312,8 @@ public sealed class RemoteServer : IDisposable
             {
                 c.ReceiveTimeout = 8000; c.SendTimeout = 8000;
                 var ip = ((IPEndPoint)c.Client.RemoteEndPoint!).Address;
-                if (!IsPrivate(ip)) return;
+                var local = ((IPEndPoint)c.Client.LocalEndPoint!).Address;
+                if (!IsAllowedPeer(ip, local, a => a.Equals(TailscaleAddress()))) return;
                 Stream s = c.GetStream();
                 if (Certificate is null) return; // şifresiz bağlantı kabul edilmez
                 using var tls = new SslStream(s, false);
@@ -305,8 +335,29 @@ public sealed class RemoteServer : IDisposable
                 var client = (ip.IsIPv4MappedToIPv6 ? ip.MapToIPv4() : ip).ToString();
                 if (Locked(client)) { await WriteAsync(s, 429, "application/json", Json(new { error = "çok fazla hatalı deneme" })); return; }
                 req.Headers.TryGetValue("X-Aria-Token", out var tok);
+                if (req.Method == "POST" && req.Path == "/api/pair")
+                {
+                    string code = "", name = "";
+                    try
+                    {
+                        using var pd = JsonDocument.Parse(req.Body);
+                        code = pd.RootElement.GetProperty("code").GetString() ?? "";
+                        name = pd.RootElement.GetProperty("name").GetString() ?? "";
+                    }
+                    catch (Exception ex) when (ex is JsonException or KeyNotFoundException or InvalidOperationException) { }
+                    var paired = Devices.Pair(code, name, tok ?? "");
+                    if (paired is null)
+                    {
+                        Failed(client);
+                        await WriteAsync(s, 401, "application/json", Json(new { error = "QR kodunun süresi dolmuş ya da kullanılmış" }));
+                        return;
+                    }
+                    await WriteAsync(s, 200, "application/json", Json(new { token = paired.Value.token }));
+                    return;
+                }
                 var qs = req.Query.Split('&').Select(p => p.Split('=')).Where(p => p.Length == 2).ToDictionary(p => p[0], p => Uri.UnescapeDataString(p[1]));
-                if (Token.Length == 0 || !CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(tok ?? ""), Encoding.UTF8.GetBytes(Token)))
+                var device = Devices.Authenticate(tok ?? "");
+                if (device is null)
                 {
                     Failed(client);
                     await Task.Delay(400);
@@ -314,6 +365,8 @@ public sealed class RemoteServer : IDisposable
                     return;
                 }
                 LastRequest = DateTime.Now;
+                // Onaylar ve yayınlar IP'ye değil eşleşmiş cihaza bağlıdır.
+                client = device.Id;
 
                 if (req.Path == "/api/status")
                 {
@@ -453,9 +506,15 @@ form button{background:linear-gradient(90deg,#c084fc,#8b5cf6);border:0;border-ra
 <section id="sys" hidden><div id="stats"></div></section>
 
 <script>
-const p=new URLSearchParams(location.hash.slice(1));let t=p.get('t')||localStorage.getItem('t')||'';if(p.get('t')){localStorage.setItem('t',t);history.replaceState(null,'',location.pathname)}
+let t=localStorage.getItem('dt')||'';
+const code=new URLSearchParams(location.hash.slice(1)).get('p');if(code)history.replaceState(null,'',location.pathname);
+// QR'daki tek kullanımlık kodla bu telefona özel anahtar alınır.
+async function pair(){if(!code)return;const name=/iPhone/.test(navigator.userAgent)?'iPhone':/iPad/.test(navigator.userAgent)?'iPad':/Android/.test(navigator.userAgent)?'Android telefon':'Tarayıcı';
+try{const r=await fetch('/api/pair',{method:'POST',headers:{'X-Aria-Token':t,'Content-Type':'application/json'},body:JSON.stringify({code,name})});
+if(r.ok){t=(await r.json()).token;localStorage.setItem('dt',t)}}catch(e){}}
+const ready=pair();
 const $=id=>document.getElementById(id);
-async function api(path,body){const r=await fetch(path,{method:body?'POST':'GET',headers:{'X-Aria-Token':t,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});
+async function api(path,body){await ready;const r=await fetch(path,{method:body?'POST':'GET',headers:{'X-Aria-Token':t,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});
 if(r.status==401)throw new Error('Yetkisiz. Bilgisayardaki QR kodu yeniden okut.');
 if(r.status==403)throw new Error('Bilgisayarda izin verilmedi (Aria > Ayarlar > Telefon).');
 if(!r.ok)throw new Error('Hata '+r.status);return r.json()}
@@ -475,7 +534,7 @@ function watch(){if(abort){abort.abort();abort=null}
 if(page=='scr'&&!document.hidden){abort=new AbortController();stream(abort.signal)}}
 document.addEventListener('visibilitychange',watch);
 function show(jpg){const u=URL.createObjectURL(new Blob([jpg],{type:'image/jpeg'}));const o=$('img').src;$('img').src=u;if(o.startsWith('blob:'))URL.revokeObjectURL(o)}
-async function stream(sig){while(!sig.aborted){let wait=1000;
+async function stream(sig){await ready;while(!sig.aborted){let wait=1000;
 try{const r=await fetch('/api/stream?q=55&w=1000&fps=8',{headers:{'X-Aria-Token':t},signal:sig});
 if(r.status==401){$('scrst').textContent='Yetkisiz. Bilgisayardaki QR kodu yeniden okut.';return}
 if(r.status==403){$('scrst').textContent='Bilgisayarda izin verilmedi (Aria > Ayarlar > Telefon).';wait=3000}

@@ -26,7 +26,6 @@ Task<bool> Auth(RemoteNeed n, string c)
 }
 var server = new RemoteServer
 {
-    Token = "dogru",
     Authorize = Auth,
     StillAllowed = (n, c) => Switch(n) && sessions.IsApproved(c, n),
     Screen = (q, w) => BitConverter.GetBytes(frame++ / 2), // her goruntu iki kez ayni gelir
@@ -40,6 +39,8 @@ var server = new RemoteServer
 };
 var cert = RemoteCert.Load(RemoteCert.CreatePfx(new[] { System.Net.IPAddress.Loopback }));
 server.Certificate = cert;
+var phone = server.Devices.Pair(server.Devices.PairingCode(), "Test telefonu")!.Value;
+var good = phone.token;
 server.Start(18765);
 // Test istemcisi yalnızca bu sertifikayı kabul eder.
 var handler = new HttpClientHandler { ServerCertificateCustomValidationCallback = (_, c, _, _) => c != null && c.Thumbprint == cert.Thumbprint };
@@ -49,10 +50,10 @@ try { using var p = new HttpClient(); using var r = await p.GetAsync($"http://12
 catch (HttpRequestException) { plain = false; }
 Check("şifresiz HTTP cevap almaz", !plain);
 
-async Task<int> Call(string path, string? json = null, string token = "dogru")
+async Task<int> Call(string path, string? json = null, string? token = null)
 {
     var m = new HttpRequestMessage(json is null ? HttpMethod.Get : HttpMethod.Post, path);
-    m.Headers.Add("X-Aria-Token", token);
+    m.Headers.Add("X-Aria-Token", token ?? good);
     if (json != null) m.Content = new StringContent(json, Encoding.UTF8, "application/json");
     using var r = await http.SendAsync(m);
     return (int)r.StatusCode;
@@ -97,7 +98,7 @@ Check("olmayan yol guvenli sayilmaz", !RemotePolicy.IsSafeToOpen("C:\\yok\\x.txt
 async Task<(int frames, int alive, bool closed)> Watch(int ms, Action? middle = null)
 {
     var m = new HttpRequestMessage(HttpMethod.Get, "/api/stream?fps=10");
-    m.Headers.Add("X-Aria-Token", "dogru");
+    m.Headers.Add("X-Aria-Token", good);
     using var r = await http.SendAsync(m, HttpCompletionOption.ResponseHeadersRead);
     using var s = await r.Content.ReadAsStreamAsync();
     int frames = 0, alive = 0; bool did = false;
@@ -146,7 +147,40 @@ Check("Kes butun izinleri iptal eder", !s2.IsApproved("10.0.0.2", RemoteNeed.Scr
 controlOn = true; userSaysYes = true; sessions = new RemoteSessions();
 int ok = 0; for (int i = 0; i < 200; i++) if (await Call("/api/input", "{}") == 200) ok++;
 Check("200 ardisik girdi reddedilmiyor", ok == 200);
-Check("adres satirindaki anahtar kabul edilmez", await Call("/api/status?t=dogru", null, "") == 401);
+Check("adres satirindaki anahtar kabul edilmez", await Call($"/api/status?t={good}", null, "") == 401);
+// Eşleştirme ve cihaz bazında iptal
+async Task<(int code, string token)> Pairing(string code, string name)
+{
+    using var r = await http.PostAsync("/api/pair", new StringContent(System.Text.Json.JsonSerializer.Serialize(new { code, name }), Encoding.UTF8, "application/json"));
+    var body = await r.Content.ReadAsStringAsync();
+    return ((int)r.StatusCode, r.IsSuccessStatusCode ? System.Text.Json.JsonDocument.Parse(body).RootElement.GetProperty("token").GetString()! : "");
+}
+var code = server.Devices.PairingCode();
+var second = await Pairing(code, "İkinci telefon");
+Check("QR koduyla eşleşme", second.code == 200 && second.token.Length == 64 && second.token != good);
+Check("aynı kod ikinci kez çalışmaz", (await Pairing(code, "x")).code == 401);
+Check("uydurma kod çalışmaz", (await Pairing("0000", "x")).code == 401);
+screenOn = true; userSaysYes = true; sessions = new RemoteSessions();
+Check("ilk telefon ekranı açar", await Call("/api/screen") == 200);
+prompts = 0;
+Check("ikinci telefon ayrıca onay ister", await Call("/api/screen", null, second.token) == 200 && prompts == 1);
+server.Devices.Remove(phone.device.Id);
+Check("kaldırılan telefon reddedilir", await Call("/api/status") == 401);
+Check("diğer telefon etkilenmez", await Call("/api/status", null, second.token) == 200);
+var devFile = Path.Combine(tmp, "devices.json");
+var store = new RemoteDevices(devFile);
+var saved = store.Pair(store.PairingCode(), "Kalıcı\n<b>")!.Value;
+Check("cihaz listesi kalıcı, anahtar düz saklanmıyor", new RemoteDevices(devFile).Authenticate(saved.token)?.Id == saved.device.Id && !File.ReadAllText(devFile).Contains(saved.token));
+var when = DateTime.UtcNow;
+var timed = new RemoteDevices(null, () => when);
+var old = timed.PairingCode(); when = when.AddMinutes(11);
+Check("eşleştirme kodu 10 dakikada biter", timed.Pair(old, "x") is null);
+var full = new RemoteDevices();
+for (int i = 0; i < RemoteDevices.Max; i++) full.Pair(full.PairingCode(), "t");
+Check("en fazla 10 telefon", full.Pair(full.PairingCode(), "t") is null);
+File.WriteAllText(devFile, "{bozuk");
+Check("bozuk liste hiçbir telefonu kabul etmez", new RemoteDevices(devFile).Authenticate(saved.token) is null);
+
 for (int i = 0; i < 10; i++) await Call("/api/status", null, "yanlis");
 Check("10 hatali denemeden sonra kilit", await Call("/api/status", null, "yanlis") == 429);
 server.Stop();
@@ -166,7 +200,7 @@ Check("baska anahtar red", !V(Convert.ToBase64String(other.ExportSubjectPublicKe
 Check("anahtar ayarlanmamissa red", !V("", "0.6.0", data, sig));
 Check("bozuk imza red", !V(pub, "0.6.0", data, new byte[] { 1, 2, 3 }));
 
-Check("sayfa anahtarı # sonrasından okur", RemotePage.Html.Contains("location.hash.slice(1)") && !RemotePage.Html.Contains("location.search"));
+Check("sayfa anahtarı # sonrasından okur", RemotePage.Html.Contains("location.hash.slice(1)).get('p')") && !RemotePage.Html.Contains("location.search"));
 
 // 9) İşlemi yapan katman (Tools.cs)
 int confirms = 0, plug = 0, game = 0, meet = 0;
@@ -187,6 +221,16 @@ var exe = Path.Combine(tmp, "t.exe"); File.WriteAllText(exe, "");
 Check("izinli telefon bile exe açamaz", (await runner.CallAsync("open_path", J(new { path = exe }), yes)).Contains("telefondan açılamaz"));
 Check("yerelde exe onay ister", (await runner.CallAsync("open_path", J(new { path = exe }))).Contains("onaylamadı") && confirms == 1);
 Check("izinli eklenti çalışır", await runner.CallAsync("run_plugin", J(new { name = "m" }), yes) == "calisti" && plug == 1);
+
+System.Net.IPAddress A(string s) => System.Net.IPAddress.Parse(s);
+bool Peer(string r, string l, bool ts) => RemoteServer.IsAllowedPeer(A(r), A(l), _ => ts);
+Check("ev ağı kabul", Peer("192.168.1.20", "192.168.1.5", false));
+Check("Tailscale kabul", Peer("100.90.1.2", "100.80.3.4", true));
+Check("operatör ağındaki 100.x, Tailscale değilse red", !Peer("100.90.1.2", "100.80.3.4", false));
+Check("100.x kaynağı ev arayüzüne gelirse red", !Peer("100.90.1.2", "192.168.1.5", true));
+Check("internetten gelen red", !Peer("8.8.8.8", "100.80.3.4", true));
+
+await ServerTests.Run(Check);
 
 Console.WriteLine($"\n{passed} gecti, {failed} kaldi");
 return failed == 0 ? 0 : 1;

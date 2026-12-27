@@ -33,8 +33,8 @@ public partial class MainWindow
 
     bool StartRemote()
     {
-        var token = Prefs.Get("remotetoken");
-        if (string.IsNullOrEmpty(token)) { token = RemoteServer.NewToken(); Prefs.Set("remotetoken", token); }
+        if (!string.IsNullOrEmpty(Prefs.Get("remotetoken"))) Prefs.Set("remotetoken", ""); // eski ortak anahtar artık geçersiz
+        bool first = _remote is null;
         _remote ??= new RemoteServer
         {
             Ask = RemoteAskAsync,
@@ -52,7 +52,15 @@ public partial class MainWindow
             StillAllowed = RemoteStillAllowed,
             Disconnect = RevokeRemote
         };
-        _remote.Token = token;
+        if (first)
+        {
+            _remote.Devices = new RemoteDevices(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Aria", "remote-devices.json"));
+            _remote.Devices.Changed += () => Dispatcher.InvokeAsync(RefreshRemoteUi);
+            // Süresi dolan QR ekranda kalmasın.
+            var renew = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMinutes(1) };
+            renew.Tick += (_, _) => { if (IsVisible && _remote.IsRunning && !_remote.Devices.CodeAlive) RefreshRemoteUi(); };
+            renew.Start();
+        }
         // Sertifika hazırlanamazsa sunucu açılmaz; şifresiz yedek yol yoktur.
         try { _remote.Certificate ??= LoadOrCreateCert(); }
         catch (Exception ex) { ActionLog.Add("Telefon sertifikası hazırlanamadı: " + ex.Message); return false; }
@@ -76,6 +84,7 @@ public partial class MainWindow
         }
         var ips = new System.Collections.Generic.List<IPAddress> { IPAddress.Loopback };
         if (IPAddress.TryParse(RemoteServer.LocalIp(), out var lan)) ips.Add(lan);
+        if (RemoteServer.TailscaleAddress() is { } vpn) ips.Add(vpn);
         var pfx = RemoteCert.CreatePfx(ips);
         Directory.CreateDirectory(dir);
         File.WriteAllBytes(file, ProtectedData.Protect(pfx, null, DataProtectionScope.CurrentUser));
@@ -107,13 +116,18 @@ public partial class MainWindow
         _loadingVoices = false;
         if (_remote?.IsRunning == true)
         {
-            // "#" sonrası sunucuya hiç gönderilmez; anahtar ağda yalnızca şifreli başlıkta gider.
-            var url = $"https://{RemoteServer.LocalIp()}:{_remote.Port}/#t={_remote.Token}";
+            // "#" sonrası adres satırıyla gönderilmez; tek kullanımlık kod şifreli istek gövdesinde gider.
+            // Tailscale açıksa QR onun adresini taşır: ev dışından (mobil internet) da çalışır.
+            var vpn = RemoteServer.TailscaleAddress();
+            var url = $"https://{vpn?.ToString() ?? RemoteServer.LocalIp()}:{_remote.Port}/#p={_remote.Devices.PairingCode()}";
             RemoteUrlText.Text = url;
             try { QrImage.Source = MakeQr(url); QrImage.Visibility = Visibility.Visible; } catch { QrImage.Visibility = Visibility.Collapsed; }
-            RemoteStatus.Text = (_remote.LastRequest == DateTime.MinValue ? "Henüz bağlanan yok." : "Son bağlantı: " + _remote.LastRequest.ToString("HH:mm:ss"))
+            RemoteStatus.Text = $"Eşleşmiş telefon: {_remote.Devices.List().Count}. QR tek kullanımlıktır, 10 dakika geçerli.\n"
+                + (_remote.LastRequest == DateTime.MinValue ? "Henüz bağlanan yok." : "Son bağlantı: " + _remote.LastRequest.ToString("HH:mm:ss"))
                 + "\nTelefon ilk açışta sertifika uyarısı verir. Parmak izi (SHA-256) bununla aynıysa devam et:\n"
-                + RemoteCert.Fingerprint(_remote.Certificate!);
+                + RemoteCert.Fingerprint(_remote.Certificate!)
+                + (vpn is null ? "\nEv dışından bağlanmak için bilgisayara ve telefona Tailscale kur." : "\nTelefonda Tailscale açık olmalı.")
+                + " Bilgisayar açık, uyanık ve internete bağlı kalmalı.";
         }
         else
         {
@@ -130,7 +144,7 @@ public partial class MainWindow
         if (RemoteCheck.IsChecked == true)
         {
             var r = MessageBox.Show(
-                "Telefonla kontrol açılınca Aria, yalnızca aynı Wi-Fi ağındaki cihazlardan ve gizli anahtarı bilenlerden gelen komutları kabul eder.\n\nWindows güvenlik duvarı izin sorarsa 'Özel ağlar'a izin ver' de.\n\nAçılsın mı?",
+                "Telefonla kontrol açılınca Aria, yalnızca eşleştirdiğin telefonlardan (ev ağı ya da Tailscale) gelen komutları kabul eder.\n\nWindows güvenlik duvarı izin sorarsa 'Özel ağlar'a izin ver' de.\n\nAçılsın mı?",
                 "Aria · Telefon kontrolü", MessageBoxButton.YesNo, MessageBoxImage.Question);
             if (r != MessageBoxResult.Yes)
             {
@@ -150,10 +164,10 @@ public partial class MainWindow
 
     void OnRemoteNewKey(object sender, RoutedEventArgs e)
     {
-        var t = RemoteServer.NewToken();
-        Prefs.Set("remotetoken", t);
-        if (_remote != null) _remote.Token = t;
+        if (_remote is null) return;
+        if (MessageBox.Show("Bütün eşleşmiş telefonlar kaldırılsın mı?", "Aria", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
         _sessions.RevokeAll();
+        _remote.Devices.RemoveAll();
         RefreshRemoteUi();
     }
 
@@ -254,7 +268,15 @@ public partial class MainWindow
     };
 
     bool RemoteStillAllowed(RemoteNeed need, string client)
-        => need == RemoteNeed.None || (RemoteSwitchOn(need) && _sessions.IsApproved(client, need));
+        => _remote?.Devices.Find(client) != null && (need == RemoteNeed.None || (RemoteSwitchOn(need) && _sessions.IsApproved(client, need)));
+
+    void OnRemoteDevices(object sender, RoutedEventArgs e) => ShowRemoteDevices();
+
+    void ShowRemoteDevices()
+    {
+        if (_remote is null) { MessageBox.Show("Önce telefon bağlantısını aç.", "Aria"); return; }
+        new DevicesWindow(_remote.Devices).Show();
+    }
 
     async Task<bool> RemoteAuthorizeAsync(RemoteNeed need, string client)
     {
@@ -267,7 +289,7 @@ public partial class MainWindow
             if (_sessions.IsApproved(client, need)) { _remoteLastUse = DateTime.Now; return true; }
             if (_sessions.IsDenied(client, need)) return false;
             bool ok = await Dispatcher.InvokeAsync(() =>
-                MessageBox.Show($"{client} adresindeki telefon bilgisayarını {(need == RemoteNeed.Screen ? "GÖRÜNTÜLEMEK" : "KONTROL ETMEK")} istiyor.\n\nİzin verilsin mi? (30 dakika geçerli. İstediğin an üstteki \"Kes\" düğmesiyle ya da Ctrl+Alt+K ile kesebilirsin.)",
+                MessageBox.Show($"\"{_remote?.Devices.Find(client)?.Name}\" ({client}) adlı telefon bilgisayarını {(need == RemoteNeed.Screen ? "GÖRÜNTÜLEMEK" : "KONTROL ETMEK")} istiyor.\n\nİzin verilsin mi? (30 dakika geçerli. İstediğin an üstteki \"Kes\" düğmesiyle ya da Ctrl+Alt+K ile kesebilirsin.)",
                     "Aria · Uzaktan erişim", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes).Task;
             if (ok && RemoteSwitchOn(need))
             {

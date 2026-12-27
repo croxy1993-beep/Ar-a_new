@@ -1,7 +1,10 @@
-# Aria 1.1.0
+# Aria 1.2.0
 
-- Telefon bağlantısı artık HTTPS. QR kodu yeniden okutun; ilk açışta sertifika uyarısı çıkar.
-- Ekran ve kontrol izni ayrı ayrı onaylanır.
-- İzin kapalıyken telefondan program çalıştırılamaz.
-- Canlı ekran tek bağlantıdan akar, takılma sorunu giderildi.
+**Yükseltmeden önce README'deki "İlk kurulum" bölümünü okuyun: Discord girişi artık zorunlu.**
+
+- Ev bilgisayarında çalışan ARIA sunucusu ve /arya Discord botu.
+- Sunucu paneli ve Windows açılışında otomatik başlatma.
+- Her telefona ayrı eşleştirme ve iptal; Tailscale ile ev dışından bağlantı.
+- Telefon bağlantısı HTTPS; ekran ve kontrol izni ayrı.
 - Güncellemeler imza doğrulanmadan kurulmaz.
+- Arayüz dosyasındaki, uygulamanın derlenmesini engelleyen hata düzeltildi.

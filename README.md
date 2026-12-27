@@ -1,6 +1,6 @@
 # ARIA
 
-Windows için kişisel yapay zekâ asistanı (C#, .NET 8, WPF). Sesli komut, bilgisayar kontrolü ve aynı ağdaki telefondan yönetim.
+Windows için kişisel yapay zekâ asistanı (C#, .NET 8, WPF). Sesli komut, bilgisayar kontrolü, telefondan yönetim ve Discord botu.
 
 ## Kurulum
 Releases sayfasından `Aria-Setup.exe` indirip çalıştırın. Kurulumsuz kullanım için `Aria-Windows-x64.zip`.
@@ -19,18 +19,52 @@ ama her bilgisayara .NET 8 Desktop Runtime ister; iki kullanıcılı kurulumda s
 2. GitHub > Settings > Secrets and variables > Actions:
    - Variables: `ARIA_UPDATE_PUBLIC_KEY` = komutun yazdığı açık anahtar
    - Secrets: `ARIA_SIGN_KEY` = pem dosyasının tüm içeriği, `ARIA_SIGN_PASSWORD` = parola
-3. Sürüm: `v1.1.0` etiketiyle yeni etiket oluşturun. Ayarlardan biri eksikse sürüm "pre-release" olur ve otomatik güncellemeye açılmaz.
+3. Sürüm: `v1.2.0` etiketiyle yeni etiket oluşturun. Ayarlardan biri eksikse sürüm "pre-release" olur ve otomatik güncellemeye açılmaz.
 
 Özel anahtarı ve parolayı kimseye göndermeyin, depoya koymayın. Depoya yazma yetkisi olan herkes iş akışını değiştirip
 Secrets'ı kullanabilir; hesapta iki adımlı doğrulamayı açın.
 
-## Telefon bağlantısı
-Ayarlar > Telefon'u açın ve QR kodunu okutun. Sertifika kendinden imzalı olduğu için tarayıcı uyarır: sertifika ayrıntısındaki
-SHA-256 parmak izini Aria'da yazanla karşılaştırın, aynıysa devam edin. Şimdilik yalnızca aynı ağda çalışır.
+## İlk kurulum (ev bilgisayarı)
 
-## Henüz olmayanlar
-Discord girişi ve botu, kullanıcı izin sistemi, Gemini dışındaki yapay zekâ sağlayıcıları, yeni ses seçenekleri, yeni arayüz,
-masaüstü orb'u ve ev dışından telefon bağlantısı henüz eklenmedi.
+**Dikkat:** 1.2.0'dan itibaren Discord girişi zorunludur. Aşağıdaki ayarlar yapılmadan ARIA'nın ana ekranı açılmaz.
+Sorun olursa dönebilmek için şu an çalışan sürümün kurulum dosyasını saklayın.
+
+1. https://discord.com/developers/applications adresinde uygulamayı açın (ID 1586411224713928756).
+   - **Bot:** "Reset Token" ile token alın. **Server Members Intent** ayarını açın.
+   - **OAuth2:** Client Secret'ı alın. Redirects alanına `http://127.0.0.1:47831/auth/callback` ekleyip kaydedin.
+2. `Aria-Setup.exe` ile kurun. Başlat menüsünden **Aria Sunucu Paneli**'ni açın.
+3. Token ve Secret'ı panele girip kaydedin. Bunları sohbete, e-postaya ya da GitHub'a yazmayın.
+4. **Botu sunucuya ekle** düğmesine basın. Discord'da botun rolünü, yöneteceği rollerin üstüne taşıyın.
+5. **Windows açılınca sunucuyu ve botu başlat** kutusunu işaretleyin.
+6. ARIA'yı açıp **Discord ile Giriş Yap**'a basın.
+7. Windows güç ayarlarında uykuyu kapatın. Bilgisayar açık, uyanık, internete bağlı ve Windows oturumu açık olmalıdır.
+
+## Sunucu nasıl çalışır
+`Aria.exe --server` penceresiz çalışır: Discord botu, giriş, oturumlar ve izinler. Yalnızca 127.0.0.1'i dinler.
+ARIA penceresi ve uygulaması kapansa da çalışmayı sürdürür. Veriler `%APPDATA%\Aria\server` klasöründedir
+(`aria-db.json`, günlük `server.log`). Yedek için bu klasörü kopyalayın.
+
+## Bot komutları
+`/arya status, user, permissions, grant, revoke, block, unblock, role, warn, warnings, timeout, untimeout, kick, ban, unban, bans, logs`.
+Hepsi yalnızca iki ana yöneticiye açıktır. `block` ARIA erişimini kapatır; `ban` Discord'dan banlar.
+Bir yönetici diğerine bu botla işlem yapamaz; Discord'un kendi menüsünden yapılanı ise bot engelleyemez.
+
+## Telefon ve ev dışından bağlantı
+1. Bilgisayara ve telefona Tailscale (https://tailscale.com) kurup aynı hesapla girin. Port yönlendirmesi yapmayın.
+2. ARIA'da Ayarlar > Telefon'u açın, QR'ı okutun. QR tek kullanımlıktır ve 10 dakika geçerlidir.
+3. Sertifika uyarısında SHA-256 parmak izini ARIA'da yazanla karşılaştırın.
+
+Ekran ve kontrol ayrı ayrı onaylanır. Telefonlar "Eşleşmiş telefonlar" penceresinden tek tek kaldırılır.
+Telefon bağlantısını sunucu süreci değil ARIA uygulaması yürütür: uygulama tepside açık olmalıdır.
+Ayarlardaki "Windows ile başlat" seçeneğini de açın.
+
+## Bilinen sınırlar
+- İkinci yönetici botu kullanabilir ve bu bilgisayarda giriş yapabilir; kendi bilgisayarındaki ARIA henüz bu sunucuya bağlanamaz.
+- Masaüstü uygulaması şimdilik yalnızca iki yöneticiye açıktır. İzin verilen üyelerin izinleri kaydedilir ama kullanılacakları ekran henüz yok.
+- Sunucu süreci çökerse kendiliğinden yeniden açılmaz (bot bağlantısı koparsa yeniden kurulur).
+- Sunucu panelden durdurulursa açık ARIA yaklaşık bir dakika sonra giriş ekranına döner.
+- Discord'da uygulamanın yetkisini geri almak açık oturumu kapatmaz; `/arya block` ya da "oturumu kapat" kullanın.
+- Gemini dışındaki yapay zekâ sağlayıcıları, yeni sesler, yeni tasarım ve masaüstü orb'u henüz yok.
 
 ## Lisans
 Proje için henüz bir lisans seçilmedi; lisans dosyası olmadan başkalarının kopyalama ve dağıtma izni yoktur.

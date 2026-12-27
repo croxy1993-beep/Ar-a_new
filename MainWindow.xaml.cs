@@ -619,6 +619,7 @@ public partial class MainWindow : Window
             ContextMenuStrip = new System.Windows.Forms.ContextMenuStrip()
         };
         _tray.ContextMenuStrip.Items.Add("Aria'yı aç", null, (_, _) => ShowFromTray());
+        AddAccountTrayItems();
         _tray.ContextMenuStrip.Items.Add("Çıkış", null, (_, _) => QuitApp());
         _tray.DoubleClick += (_, _) => ShowFromTray();
     }

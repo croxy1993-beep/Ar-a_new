@@ -19,6 +19,36 @@ public partial class App : Application
         catch { }
     }
 
+    /// <summary>Geçerli Discord oturumu olmadan ana pencere hiç oluşturulmaz.</summary>
+    async void SignInThen(bool show)
+    {
+        try
+        {
+            await ServerProcess.EnsureRunningAsync();
+            var message = await Account.SignInAsync();
+            if (message.Length > 0)
+            {
+                var login = new LoginWindow(message);
+                var done = new System.Threading.Tasks.TaskCompletionSource();
+                login.Closed += (_, _) => done.TrySetResult();
+                login.Show();
+                await done.Task;
+                if (!login.SignedIn) { Shutdown(); return; }
+                show = true;
+            }
+            var w = new MainWindow();
+            MainWin = w;
+            Account.Watch(w.Relock);
+            if (show) { w.Show(); w.Activate(); }
+        }
+        catch (Exception ex)
+        {
+            Log(ex.ToString());
+            MessageBox.Show(ex.Message, "Aria açılamadı");
+            Shutdown();
+        }
+    }
+
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
@@ -31,20 +61,27 @@ public partial class App : Application
         AppDomain.CurrentDomain.UnhandledException += (_, ev) => Log(ev.ExceptionObject.ToString() ?? "bilinmeyen hata");
         try
         {
+            // Arka plan sunucusu: pencere yok, giriş yok.
+            if (Array.IndexOf(e.Args, "--server") >= 0)
+            {
+                ServerProcess.Run(this);
+                return;
+            }
+            if (Array.IndexOf(e.Args, "--panel") >= 0)
+            {
+                var panel = new PanelWindow();
+                panel.Closed += (_, _) => Shutdown();
+                panel.Show();
+                return;
+            }
             // Windows ile başlayınca (--tray) pencere açılmadan sistem tepsisinde çalışır.
             if (Array.IndexOf(e.Args, "--tray") >= 0)
             {
-                MainWin = new MainWindow();
+                SignInThen(false);
                 return;
             }
             var splash = new SplashWindow();
-            splash.Finished += () =>
-            {
-                var w = new MainWindow();
-                MainWin = w;
-                w.Show();
-                w.Activate();
-            };
+            splash.Finished += () => SignInThen(true);
             splash.Show();
         }
         catch (Exception ex)

@@ -1224,7 +1224,7 @@
                                     <Grid>
                                         <StackPanel VerticalAlignment="Center">
                                             <TextBlock Text="Ekranı Görüntülemeye İzin Ver" FontSize="15" FontWeight="SemiBold"/>
-                                            <TextBlock Text="Telefon bilgisayar ekranını canlı görebilir. İlk bağlantıda onay sorulur ve üstte "Telefon bağlı" uyarısı çıkar." Style="{StaticResource Dim}" TextWrapping="Wrap" Margin="0,2,60,0"/>
+                                            <TextBlock Text="Telefon bilgisayar ekranını canlı görebilir. İlk bağlantıda onay sorulur ve üstte &quot;Telefon bağlı&quot; uyarısı çıkar." Style="{StaticResource Dim}" TextWrapping="Wrap" Margin="0,2,60,0"/>
                                         </StackPanel>
                                         <CheckBox x:Name="RemoteScreenCheck" Style="{StaticResource Switch}" HorizontalAlignment="Right" VerticalAlignment="Center" Checked="OnRemoteScreenToggle" Unchecked="OnRemoteScreenToggle"/>
                                     </Grid>
@@ -1244,7 +1244,8 @@
                                         <Image x:Name="QrImage" Width="230" Height="230" HorizontalAlignment="Left" Margin="0,12,0,0" Visibility="Collapsed" RenderOptions.BitmapScalingMode="NearestNeighbor"/>
                                         <TextBlock x:Name="RemoteUrlText" Style="{StaticResource Dim}" TextWrapping="Wrap" FontSize="11" Margin="0,8,0,0"/>
                                         <TextBlock x:Name="RemoteStatus" Style="{StaticResource Dim}" Margin="0,6,0,0"/>
-                                        <Button Content="Yeni anahtar üret" Style="{StaticResource Pill}" Height="32" Margin="0,10,0,0" HorizontalAlignment="Left" Click="OnRemoteNewKey"/>
+                                        <Button Content="Eşleşmiş telefonlar" Style="{StaticResource Pill}" Height="32" Margin="0,10,0,0" HorizontalAlignment="Left" Click="OnRemoteDevices"/>
+                                        <Button Content="Tüm telefonları kaldır" Style="{StaticResource Pill}" Height="32" Margin="0,8,0,0" HorizontalAlignment="Left" Click="OnRemoteNewKey"/>
                                         <TextBlock Text="Telefon ve bilgisayar aynı Wi-Fi ağında olmalı. Yeni anahtar üretirsen eski QR kodlar çalışmaz. Dosya silme, uygulama kapatma, yazma ve pano okuma gibi riskli işlemler telefondan yapılamaz." Style="{StaticResource Dim}" TextWrapping="Wrap" FontSize="11.5" Margin="0,10,0,0"/>
                                     </StackPanel>
                                 </Border>
