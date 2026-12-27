@@ -1,0 +1,23 @@
+name: Klasorleri yerlestir
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  duzelt:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: ZIP'i ac ve depoya kaydet
+        run: |
+          test -f eksik-klasorler.zip || { echo "::error::Once eksik-klasorler.zip dosyasini deponun kokune yukleyin."; exit 1; }
+          unzip -o eksik-klasorler.zip
+          rm -f eksik-klasorler.zip Commands.cs Core.cs Discord.cs Host.cs Program.cs "Program (1).cs" ServerTests.cs Tests.csproj Signer.csproj nuget.config "nuget (2).config"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Eksik klasorler yerlestirildi"
+          git push
