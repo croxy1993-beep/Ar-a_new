@@ -1,14 +1,11 @@
-# Test sonuçları (1.2.0)
+# Test sonuçları (1.3.0)
 
 ## Burada (Linux) yapılanlar
-- `dotnet run --project tests`: 143 test geçti. Discord yerine yerel bir taklit sunucu kullanıldı.
-- Telefon sayfası mobil boyutlu Chromium'da: QR koduyla eşleşme, canlı görüntü, dokunmatik girdi.
+- `dotnet run --project tests`: yerel taklit Discord ile sunucu, izin ve telefon testleri.
 - Uygulamanın tamamı (XAML dahil) Windows WPF derleme dosyalarıyla derlendi: 0 hata.
-  NAudio, Vosk, LibreHardwareMonitor, QRCoder ve System.Speech yerine taklit tanımlar kullanıldı.
-- İş akışı dosyası actionlint ile denetlendi.
+  Dış kütüphaneler yerine taklit tanımlar kullanıldı.
 
 ## Yapılmayanlar
-- Gerçek paketlerle derleme ve Windows x64 EXE üretimi (NuGet'e erişim yok).
-- Windows'ta çalıştırma: giriş penceresi, sunucu paneli, otomatik başlatma, DPAPI, sertifika, QR penceresi.
-- Kurulum paketi (Inno Setup) derlemesi.
-- Gerçek Discord ile giriş ve bot; gerçek telefon; Tailscale.
+- Gerçek Windows derlemesi ve EXE (GitHub Actions'ta yapılacak).
+- Yeni ekranlar hiç görüntülenmedi: yerleşim, boyutlar ve açılış sırasındaki XAML hataları Windows'ta denenmeli.
+- Gerçek Discord ile üye listesi, rol, davet ve moderasyon; gerçek telefon.

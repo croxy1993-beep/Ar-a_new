@@ -13,6 +13,8 @@ namespace Aria;
 /// <summary>Arayüze ait işleri (onay penceresi, pano, ekran görüntüsü, seslendirme) araçlara bağlar.</summary>
 public sealed class ToolHost
 {
+    /// <summary>Oturumdaki kullanıcının bu aracı kullanma izni var mı.</summary>
+    public Func<string, bool>? Can;
     public Func<string, Task<bool>> Confirm = _ => Task.FromResult(false);
     public Func<Task<string?>> GetClipboard = () => Task.FromResult<string?>(null);
     public Func<string, Task> SetClipboard = _ => Task.CompletedTask;
@@ -164,6 +166,7 @@ public sealed class ToolRunner
             if (need == RemoteNeed.Never) return "Bu işlem güvenlik için telefondan yapılamaz.";
             if (need != RemoteNeed.None && !await remote(need)) return "Bu işlem için bilgisayarda izin verilmedi.";
         }
+        if (_h.Can != null && !_h.Can(name)) return "Hesabının bu işlem için izni yok.";
         switch (name)
         {
             case "open_app": return await OpenAppAsync(S(a, "name"), remote != null);

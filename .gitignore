@@ -1,0 +1,11 @@
+bin/
+obj/
+out/
+installer/
+dist/
+*.pem
+*.pfx
+remote-cert.bin
+gemini.key
+*.user
+.env

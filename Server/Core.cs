@@ -30,6 +30,20 @@ public static class Caps
         ["app_open"] = "Uygulama açma", ["game_open"] = "Oyun açma", ["files"] = "Dosya yönetimi",
         ["system_advanced"] = "Gelişmiş sistem", ["special"] = "Özel ARIA özellikleri"
     };
+
+    /// <summary>Bir aracı çalıştırmak için gereken özellik. Bilinmeyen araç en yüksek yetkiyi ister.</summary>
+    public static string ForTool(string tool) => tool switch
+    {
+        "open_app" or "open_url" or "list_installed_apps" => "app_open",
+        "game_mode" or "run_plugin" or "stop_plugin" or "list_plugins" => "game_open",
+        "open_path" or "find_files" or "big_files" or "delete_file" or "list_desktop_items" => "files",
+        "look_at_screen" or "list_open_windows" => "screen_view",
+        "close_app" or "type_text" or "media_control" or "set_volume" or "get_clipboard" or "set_clipboard" or "clipboard_history" => "pc_control",
+        "meeting_recording" or "read_aloud" => "voice",
+        "search_web" or "add_reminder" or "list_reminders" or "cancel_reminder" or "remember" or "forget" or "list_memory" or "set_persona"
+            or "set_translate_mode" or "log_day" or "get_journal" or "search_history" or "daily_briefing" or "list_routines" or "list_watches" => "ai_chat",
+        _ => "system_advanced"
+    };
 }
 
 public sealed record Grant(string Subject, bool IsRole, string Cap, DateTime? Until, string By, DateTime At);

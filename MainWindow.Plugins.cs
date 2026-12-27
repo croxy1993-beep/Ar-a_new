@@ -99,6 +99,7 @@ public partial class MainWindow
 
     string StartPlugin(PluginItem p)
     {
+        if (!Account.Can("game_open")) return "Oyun ve eklenti açma iznin yok.";
         try
         {
             if (_pluginProcs.TryGetValue(p.Id, out var running) && !running.HasExited) return p.Name + " zaten çalışıyor.";

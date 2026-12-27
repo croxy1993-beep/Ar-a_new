@@ -1,5 +1,5 @@
 #ifndef AppVer
-  #define AppVer "1.2.0"
+  #define AppVer "1.3.0"
 #endif
 [Setup]
 AppName=Aria
@@ -20,7 +20,10 @@ Source: "out\Aria.exe"; DestDir: "{app}"; Flags: ignoreversion
 [Icons]
 Name: "{group}\Aria"; Filename: "{app}\Aria.exe"
 Name: "{autodesktop}\Aria"; Filename: "{app}\Aria.exe"
-Name: "{group}\Aria Sunucu Paneli"; Filename: "{app}\Aria.exe"; Parameters: "--panel"
+
+[InstallDelete]
+; Eski ayrı sunucu paneli kısayolu kaldırıldı: yönetim artık uygulamanın içinde.
+Type: files; Name: "{group}\Aria Sunucu Paneli.lnk"
 
 [Registry]
 ; Kaldırırken otomatik başlatma kaydı silinir (kurulumda bir şey yazılmaz).

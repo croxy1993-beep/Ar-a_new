@@ -19,7 +19,15 @@ public sealed class DiscordException : Exception
     public DiscordException(int status, string message) : base(message) => Status = status;
 }
 
-public sealed record Member(string Id, string Name, string[] Roles, string? TimeoutUntil);
+public sealed record Member(string Id, string Name, string[] Roles, string? TimeoutUntil)
+{
+    public string Display { get; init; } = "";
+    public string Avatar { get; init; } = "";
+    public bool Bot { get; init; }
+}
+
+public sealed record Role(string Id, string Name, int Position, int Color, bool Managed);
+public sealed record Guild(string Id, string Name, string OwnerId, Role[] Roles);
 
 public sealed class DiscordApi
 {
@@ -56,13 +64,42 @@ public sealed class DiscordApi
         }
     }
 
+    static string Str(JsonElement e, string name) => e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString()! : "";
+
+    public static string AvatarUrl(string userId, string hash)
+    {
+        if (hash.Length > 0) return $"https://cdn.discordapp.com/avatars/{userId}/{hash}.png?size=128";
+        ulong.TryParse(userId, out var id);
+        return $"https://cdn.discordapp.com/embed/avatars/{(id >> 22) % 6}.png";
+    }
+
     public static Member ParseMember(JsonElement m)
     {
         var u = m.GetProperty("user");
-        return new Member(u.GetProperty("id").GetString()!, u.GetProperty("username").GetString()!,
-            m.GetProperty("roles").EnumerateArray().Select(r => r.GetString()!).ToArray(),
-            m.TryGetProperty("communication_disabled_until", out var t) && t.ValueKind == JsonValueKind.String ? t.GetString() : null);
+        var id = u.GetProperty("id").GetString()!;
+        var name = u.GetProperty("username").GetString()!;
+        var display = Str(m, "nick");
+        if (display.Length == 0) display = Str(u, "global_name");
+        return new Member(id, name, m.GetProperty("roles").EnumerateArray().Select(r => r.GetString()!).ToArray(),
+            Str(m, "communication_disabled_until") is { Length: > 0 } t ? t : null)
+        {
+            Display = display.Length == 0 ? name : display,
+            Avatar = AvatarUrl(id, Str(u, "avatar")),
+            Bot = u.TryGetProperty("bot", out var b) && b.ValueKind == JsonValueKind.True
+        };
     }
+
+    public async Task<Guild> GuildAsync()
+    {
+        var g = await SendAsync(HttpMethod.Get, $"/guilds/{AriaIds.GuildId}");
+        return new Guild(AriaIds.GuildId, Str(g, "name"), Str(g, "owner_id"), g.GetProperty("roles").EnumerateArray()
+            .Select(r => new Role(r.GetProperty("id").GetString()!, Str(r, "name"), r.GetProperty("position").GetInt32(),
+                r.TryGetProperty("color", out var c) ? c.GetInt32() : 0, r.TryGetProperty("managed", out var mg) && mg.GetBoolean()))
+            .ToArray());
+    }
+
+    public async Task<List<Member>> MembersAsync()
+        => (await SendAsync(HttpMethod.Get, $"/guilds/{AriaIds.GuildId}/members?limit=1000")).EnumerateArray().Select(ParseMember).ToList();
 
     /// <summary>Üye değilse null. Discord'a ulaşılamazsa hata fırlatır.</summary>
     public async Task<Member?> MemberAsync(string userId)

@@ -32,9 +32,9 @@ Sorun olursa dönebilmek için şu an çalışan sürümün kurulum dosyasını 
 1. https://discord.com/developers/applications adresinde uygulamayı açın (ID 1586411224713928756).
    - **Bot:** "Reset Token" ile token alın. **Server Members Intent** ayarını açın.
    - **OAuth2:** Client Secret'ı alın. Redirects alanına `http://127.0.0.1:47831/auth/callback` ekleyip kaydedin.
-2. `Aria-Setup.exe` ile kurun. Başlat menüsünden **Aria Sunucu Paneli**'ni açın.
-3. Token ve Secret'ı panele girip kaydedin. Bunları sohbete, e-postaya ya da GitHub'a yazmayın.
-4. **Botu sunucuya ekle** düğmesine basın. Discord'da botun rolünü, yöneteceği rollerin üstüne taşıyın.
+2. `Aria-Setup.exe` ile kurun. Açılan giriş ekranında **Sunucu kurulumu**'na basın (daha önce kurduysanız bu adım ve 3. adım gerekmez).
+3. Token ve Secret'ı kurulum penceresine girip kaydedin. Bunları sohbete, e-postaya ya da GitHub'a yazmayın.
+4. Girişten sonra **Sunucu Yönetimi > Bot Kontrolü > Botu sunucuya ekle** düğmesine basın. Discord'da botun rolünü, yöneteceği rollerin üstüne taşıyın.
 5. **Windows açılınca sunucuyu ve botu başlat** kutusunu işaretleyin.
 6. ARIA'yı açıp **Discord ile Giriş Yap**'a basın.
 7. Windows güç ayarlarında uykuyu kapatın. Bilgisayar açık, uyanık, internete bağlı ve Windows oturumu açık olmalıdır.
@@ -43,6 +43,11 @@ Sorun olursa dönebilmek için şu an çalışan sürümün kurulum dosyasını 
 `Aria.exe --server` penceresiz çalışır: Discord botu, giriş, oturumlar ve izinler. Yalnızca 127.0.0.1'i dinler.
 ARIA penceresi ve uygulaması kapansa da çalışmayı sürdürür. Veriler `%APPDATA%\Aria\server` klasöründedir
 (`aria-db.json`, günlük `server.log`). Yedek için bu klasörü kopyalayın.
+
+## Ekranlar
+Giriş → (üye değilse) Sunucuya Katıl → (izin yoksa) Erişim İzni → ana ekran. Sunucu üyeliği ve ARIA erişimi ayrı şeylerdir.
+Sunucu Yönetimi yalnızca iki ana yöneticiye görünür ve her istek sunucuda ayrıca denetlenir.
+Giriş ekranında resmî Discord logosu isterseniz `Assets/discord-logo.png` olarak ekleyin.
 
 ## Bot komutları
 `/arya status, user, permissions, grant, revoke, block, unblock, role, warn, warnings, timeout, untimeout, kick, ban, unban, bans, logs`.
@@ -60,11 +65,10 @@ Ayarlardaki "Windows ile başlat" seçeneğini de açın.
 
 ## Bilinen sınırlar
 - İkinci yönetici botu kullanabilir ve bu bilgisayarda giriş yapabilir; kendi bilgisayarındaki ARIA henüz bu sunucuya bağlanamaz.
-- Masaüstü uygulaması şimdilik yalnızca iki yöneticiye açıktır. İzin verilen üyelerin izinleri kaydedilir ama kullanılacakları ekran henüz yok.
+- Erişim izni verilen üyeler yalnızca bu bilgisayarda giriş yapabilir ve bu bilgisayardaki ARIA verilerini kullanır.
 - Sunucu süreci çökerse kendiliğinden yeniden açılmaz (bot bağlantısı koparsa yeniden kurulur).
-- Sunucu panelden durdurulursa açık ARIA yaklaşık bir dakika sonra giriş ekranına döner.
 - Discord'da uygulamanın yetkisini geri almak açık oturumu kapatmaz; `/arya block` ya da "oturumu kapat" kullanın.
-- Gemini dışındaki yapay zekâ sağlayıcıları, yeni sesler, yeni tasarım ve masaüstü orb'u henüz yok.
+- Gemini dışındaki yapay zekâ sağlayıcıları, yeni sesler, dört ses animasyonu ve masaüstü orb'u henüz yok.
 
 ## Lisans
 Proje için henüz bir lisans seçilmedi; lisans dosyası olmadan başkalarının kopyalama ve dağıtma izni yoktur.

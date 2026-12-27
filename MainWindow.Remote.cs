@@ -33,6 +33,7 @@ public partial class MainWindow
 
     bool StartRemote()
     {
+        if (!Account.Can("phone")) return false;
         if (!string.IsNullOrEmpty(Prefs.Get("remotetoken"))) Prefs.Set("remotetoken", ""); // eski ortak anahtar artık geçersiz
         bool first = _remote is null;
         _remote ??= new RemoteServer
@@ -281,7 +282,7 @@ public partial class MainWindow
     async Task<bool> RemoteAuthorizeAsync(RemoteNeed need, string client)
     {
         if (need == RemoteNeed.None) return true;
-        if (!RemoteSwitchOn(need)) return false;
+        if (!RemoteSwitchOn(need) || !Account.Can(need == RemoteNeed.Screen ? "screen_live" : "pc_control")) return false;
         if (_sessions.IsApproved(client, need)) { _remoteLastUse = DateTime.Now; return true; }
         await _authGate.WaitAsync();
         try

@@ -62,6 +62,7 @@ public partial class MainWindow
         };
         _toolHost.Meeting = MeetingAsync;
         _toolHost.Plugin = (name, start) => Dispatcher.Invoke(() => PluginControl(name, start));
+        _toolHost.Can = tool => Account.Can(Aria.Server.Caps.ForTool(tool));
         _tools = new ToolRunner(_toolHost);
         RegisterHotkeys();
         InitWakeExtras();
@@ -91,6 +92,7 @@ public partial class MainWindow
 
     async Task<(string said, string reply)> RunAgentAsync(string userText, byte[]? audio, Func<RemoteNeed, Task<bool>>? remote = null)
     {
+        if (!Account.Can("ai_chat")) return (userText, "Yapay zekâ sohbeti için iznin yok.");
         var g = _gemini ?? throw new InvalidOperationException("Gemini bağlı değil.");
         var past = _history.Skip(Math.Max(0, _history.Count - 24)).ToList();
         return await g.AgentAsync(past, userText, audio, PromptBuilder.Build(), (n, a) => _tools!.CallAsync(n, a, remote));
@@ -594,6 +596,7 @@ public partial class MainWindow
 
     void OnMemoryDelete(object sender, RoutedEventArgs e)
     {
+        if (!NeedOwner()) return;
         if (MemoryList.SelectedItem is not MemoryItem m) return;
         Stores.Memory.RemoveAll(x => x.Id == m.Id);
         MemoryList.ItemsSource = Stores.Memory.All();
@@ -602,6 +605,7 @@ public partial class MainWindow
 
     void OnClearHistory(object sender, RoutedEventArgs e)
     {
+        if (!NeedOwner()) return;
         Stores.Chat.Clear();
         _history.Clear();
         RefreshPrivacy();
@@ -609,6 +613,7 @@ public partial class MainWindow
 
     void OnClearClips(object sender, RoutedEventArgs e)
     {
+        if (!NeedOwner()) return;
         Stores.Clips.Clear();
         RefreshPrivacy();
     }
@@ -625,6 +630,7 @@ public partial class MainWindow
 
     void OnWipeAll(object sender, RoutedEventArgs e)
     {
+        if (!NeedOwner()) return;
         if (MessageBox.Show("Hafıza, sohbet geçmişi, pano geçmişi, günlük, hatırlatıcılar, rutinler ve eylem günlüğü silinsin mi?", "Aria", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
         Stores.Memory.Clear(); Stores.Chat.Clear(); Stores.Clips.Clear(); Stores.Journal.Clear();
         Stores.Reminders.Clear(); Stores.Routines.Clear(); Stores.Watches.Clear();

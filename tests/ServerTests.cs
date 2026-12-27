@@ -49,6 +49,10 @@ sealed class FakeDiscord
         else if (path == "/gateway/bot") result = new { url = Ws };
         else if (path == "/oauth2/token") result = new { access_token = "gecici" };
         else if (path == "/users/@me") result = new { id = CodeUser, username = "kullanici" };
+        else if (parts is ["guilds", var gid] ) result = new { name = "Deneme Sunucusu", owner_id = Owner2, roles = new object[] { new { id = gid, name = "@everyone", position = 0 }, new { id = "777", name = "Ekip", position = 2 }, new { id = "888", name = "Alt Rol", position = 1 } } };
+        else if (parts is ["guilds", _, "members"]) result = Members.Select(x => new { user = new { id = x.Key, username = "u" + x.Key[..3] }, roles = x.Value }).ToArray();
+        else if (parts is ["guilds", _, "channels"]) result = new object[] { new { id = "42", type = 0, position = 0 } };
+        else if (parts is ["channels", "42", "invites"]) result = new { code = "YENIDAVET" };
         else if (parts is ["guilds", _, "members", var uid] && c.Request.HttpMethod == "GET")
         {
             if (Members.TryGetValue(uid, out var roles)) result = new { user = new { id = uid, username = "u" + uid[..3] }, roles };
@@ -128,8 +132,20 @@ static class ServerTests
         var me = await client.CheckAsync(owner);
         check("yönetici bütün özelliklere sahip", me.state == SessionState.Ok && me.account!.Owner && me.account.Caps.Length == Caps.All.Count);
         check("oturum belirteci veritabanında düz saklanmıyor", !File.ReadAllText(Path.Combine(dir, "aria-db.json")).Contains(owner));
-        check("üye olmayan giremiyor", (await Login(FakeDiscord.Stranger)).error.Contains("üyesi değil"));
-        check("izinsiz üye giremiyor", (await Login(FakeDiscord.Guest)).error.Contains("erişimi verilmemiş"));
+        var (strangerToken, _) = await Login(FakeDiscord.Stranger);
+        var stranger = await client.CheckAsync(strangerToken);
+        check("üye olmayan giremiyor, katılma aşamasında", stranger.state == SessionState.Denied && stranger.account!.Stage == "not_member" && stranger.account.Caps.Length == 0);
+        fake.Members[FakeDiscord.Stranger] = new();
+        await Task.Delay(3200);
+        check("katıldıktan sonra yeniden kontrol yetki aşamasına geçiriyor", (await client.CheckAsync(strangerToken, refresh: true)).account!.Stage == "no_access");
+        fake.Members.Remove(FakeDiscord.Stranger);
+        var (noAccess, _) = await Login(FakeDiscord.Guest);
+        var na = await client.CheckAsync(noAccess);
+        check("izinsiz üye giremiyor, yetki bekliyor", na.state == SessionState.Denied && na.account!.Stage == "no_access" && na.account.Member);
+        check("profil gerçek rol ve sunucu adını taşıyor", na.account!.Role == "Ekip" && na.account.Guild == "Deneme Sunucusu" && na.account.Avatar.StartsWith("https://cdn.discordapp.com/"));
+        check("yöneticinin rolü sunucudan geliyor", (await client.CheckAsync(owner)).account!.Role == "Rolsüz üye");
+        check("erişimsiz oturum yönetim ucunu kullanamıyor", (await client.ManageAsync(noAccess, "members")).error.Contains("yalnızca ARIA yöneticilerine"));
+        check("oturumsuz yönetim isteği reddediliyor", (await client.ManageAsync("uydurma", "members")).error.Length > 0);
         check("sahte state ile oturum açılmıyor", (await Login(FakeDiscord.Owner1, forge: true)).token == "");
         check("uydurma belirteç reddediliyor", (await client.CheckAsync("abc")).state == SessionState.Denied);
         using (var h = new HttpClient())
@@ -184,7 +200,9 @@ static class ServerTests
         (guest, _) = await Login(FakeDiscord.Guest);
         fake.Members.Remove(FakeDiscord.Guest);
         await fake.Push("GUILD_MEMBER_REMOVE", new { guild_id = AriaIds.GuildId, user = new { id = FakeDiscord.Guest } });
-        check("sunucudan ayrılanın oturumu siliniyor", await Until(() => !host.Db.Read(d => d.Sessions.Any(s => s.UserId == FakeDiscord.Guest))));
+        await Task.Delay(300);
+        var left = await client.CheckAsync(guest);
+        check("sunucudan ayrılanın erişimi hemen kesiliyor", left.state == SessionState.Denied && left.account!.Stage == "not_member" && left.account.Caps.Length == 0);
         fake.Members[FakeDiscord.Guest] = new() { "777" };
 
         // Moderasyon çağrıları
@@ -208,6 +226,25 @@ static class ServerTests
         fake.RateLimitOnce = true;
         await Slash(FakeDiscord.Owner1, "user", ("kullanici", FakeDiscord.Guest));
         check("hız sınırında bekleyip yeniden deniyor", !fake.RateLimitOnce);
+
+        // Sunucu Yönetimi sayfasının uçları
+        fake.Members[FakeDiscord.Guest] = new() { "777" };
+        object Act(string sub, params (string, string)[] a) => new { sub, args = a.ToDictionary(x => x.Item1, x => x.Item2) };
+        var list = await client.ManageAsync(owner, "members");
+        check("üye listesi", list.error == "" && list.body.GetProperty("members").GetArrayLength() == 3);
+        var granted = await client.ManageAsync(owner, "action", Act("grant", ("izin", "access"), ("kullanici", FakeDiscord.Guest)));
+        check("masaüstünden erişim açma, okunur yanıt", granted.error == "" && BackendClient.Str(granted.body, "text").Contains("izin verildi") && !BackendClient.Str(granted.body, "text").Contains("<@"));
+        var detail = await client.ManageAsync(owner, "member?id=" + FakeDiscord.Guest);
+        check("üye ayrıntısı", BackendClient.Flag(detail.body, "access") && BackendClient.Strings(detail.body, "own").Contains("access") && BackendClient.Strings(detail.body, "roles").Contains("777"));
+        check("masaüstünden de yönetici korunuyor", BackendClient.Str((await client.ManageAsync(owner, "action", Act("ban", ("kullanici", FakeDiscord.Owner2)))).body, "text").Contains("korumalıdır"));
+        var (member, _) = await Login(FakeDiscord.Guest);
+        check("erişimi olan üye girebiliyor ama yönetemiyor", (await client.CheckAsync(member)).state == SessionState.Ok && (await client.ManageAsync(member, "members")).error.Contains("yalnızca")
+              && (await client.ManageAsync(member, "action", Act("grant", ("izin", "all"), ("kullanici", FakeDiscord.Guest)))).error.Contains("yalnızca"));
+        var roleList = await client.ManageAsync(owner, "roles");
+        check("rol listesi", roleList.body.GetProperty("roles").GetArrayLength() == 2);
+        var inv = await client.ManageAsync(owner, "invite", post: true);
+        check("davet oluşturma", BackendClient.Str(inv.body, "url") == "https://discord.gg/YENIDAVET");
+        check("işlem geçmişi", (await client.ManageAsync(owner, "logs")).body.GetProperty("lines").GetArrayLength() > 5);
 
         // Kalıcılık ve hata durumları
         var reopened = new Database(Path.Combine(dir, "aria-db.json"));

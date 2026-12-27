@@ -16,7 +16,7 @@ namespace Aria.Server;
 /// ARIA sunucusu: Discord botu, giriş ve oturumlar. Yalnızca 127.0.0.1'i dinler;
 /// internete ya da ev ağına açılan hiçbir kapısı yoktur.
 /// </summary>
-public sealed class ServerHost
+public sealed partial class ServerHost
 {
     public static string DefaultDir => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Aria", "server");
 
@@ -103,9 +103,10 @@ public sealed class ServerHost
 
     void Changed(string userId, bool endSessions)
     {
+        _guild = default;
         if (userId.Length == 0) { _members.Clear(); return; }
         _members.TryRemove(userId, out _);
-        if (endSessions) _db.Write(d => d.Sessions.RemoveAll(s => s.UserId == userId));
+        if (endSessions) Log("Erişim değişti: " + userId);
     }
 
     async Task OnDiscordAsync(string type, JsonElement d)
@@ -160,7 +161,10 @@ public sealed class ServerHost
         }
     }
 
-    sealed record Request(string Method, string Path, Dictionary<string, string> Query, Dictionary<string, string> Headers);
+    sealed record Request(string Method, string Path, Dictionary<string, string> Query, Dictionary<string, string> Headers)
+    {
+        public string Body { get; init; } = "";
+    }
 
     async Task ServeAsync(TcpClient client)
     {
@@ -191,7 +195,15 @@ public sealed class ServerHost
                 var host = headers.GetValueOrDefault("Host") ?? "";
                 if (host != $"127.0.0.1:{Port}" && host != $"localhost:{Port}") { await ReplyAsync(stream, 403, new { error = "host" }); return; }
 
-                var (code, body) = await RouteAsync(new Request(first[0], parts[0], query, headers));
+                var payload = "";
+                if (int.TryParse(headers.GetValueOrDefault("Content-Length"), out var length) && length > 0)
+                {
+                    if (length > 16384) { await ReplyAsync(stream, 413, new { error = "istek çok büyük" }); return; }
+                    var buffer = new byte[length];
+                    await stream.ReadExactlyAsync(buffer, limit.Token);
+                    payload = Encoding.UTF8.GetString(buffer);
+                }
+                var (code, body) = await RouteAsync(new Request(first[0], parts[0], query, headers) { Body = payload });
                 await ReplyAsync(stream, code, body);
                 if (parts[0] == "/admin/shutdown" && code == 200) await StopAsync();
             }
@@ -243,18 +255,16 @@ public sealed class ServerHost
                     var (id, name) = await _api.IdentifyAsync(code, AriaIds.RedirectUri(Port));
                     var m = await _api.MemberAsync(id); // hata olursa "üye değil" sanılmasın
                     _members[id] = (m, DateTime.UtcNow);
-                    var v = _access.Evaluate(id, m?.Roles, m != null);
-                    if (!v.Allowed)
-                    {
-                        _db.Log(id, "giriş-reddedildi", id, v.Reason);
-                        login.Error = v.Reason;
-                        return (200, Page(v.Reason));
-                    }
+                    // Oturum yalnızca kimliği kanıtlar; neye izin olduğu her istekte yeniden hesaplanır.
                     var token = Keys.New();
-                    _db.Write(d => d.Sessions.Add(new Session(Keys.Hash(token), id, name, DateTime.UtcNow.AddDays(7))));
-                    _db.Log(id, "giriş", id, name);
+                    _db.Write(d =>
+                    {
+                        foreach (var extra in d.Sessions.Where(s => s.UserId == id).OrderByDescending(s => s.Expires).Skip(4).ToList()) d.Sessions.Remove(extra);
+                        d.Sessions.Add(new Session(Keys.Hash(token), id, name, DateTime.UtcNow.AddDays(7)));
+                    });
+                    _db.Log(id, m != null && _access.Evaluate(id, m.Roles, true).Allowed ? "giriş" : "giriş-erişimsiz", id, name);
                     login.Token = token;
-                    return (200, Page("Giriş başarılı. Bu sekmeyi kapatıp ARIA'ya dönebilirsin."));
+                    return (200, Page("Discord hesabın doğrulandı. Bu sekmeyi kapatıp ARIA'ya dönebilirsin."));
                 }
                 catch (Exception ex)
                 {
@@ -276,15 +286,7 @@ public sealed class ServerHost
             }
 
             case "GET /session":
-            {
-                var hash = Keys.Hash(bearer);
-                var session = _db.Read(d => d.Sessions.FirstOrDefault(s => s.Hash == hash && s.Expires > DateTime.UtcNow));
-                if (session is null) return (401, new { error = "Oturum yok ya da iptal edildi." });
-                var m = await MembershipAsync(session.UserId);
-                var v = _access.Evaluate(session.UserId, m?.Roles, m != null);
-                if (!v.Allowed) return (403, new { error = v.Reason });
-                return (200, new { id = session.UserId, name = session.Name, owner = v.Owner, caps = v.Caps });
-            }
+                return await SessionAsync(bearer, r.Headers.ContainsKey("X-Aria-Refresh"));
 
             case "POST /session/logout":
             {
@@ -293,6 +295,8 @@ public sealed class ServerHost
                 return (200, new { ok = true });
             }
         }
+
+        if (r.Path.StartsWith("/manage/")) return await ManageAsync(bearer, r.Method + " " + r.Path, r.Query, r.Body);
 
         if (r.Path.StartsWith("/admin/"))
         {

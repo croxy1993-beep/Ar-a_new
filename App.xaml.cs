@@ -25,15 +25,18 @@ public partial class App : Application
         try
         {
             await ServerProcess.EnsureRunningAsync();
-            var message = await Account.SignInAsync();
-            if (message.Length > 0)
+            // Kayıtlı oturum hâlâ geçerliyse doğrudan ana ekran; değilse yalnızca giriş ekranı.
+            var token = Account.LoadToken();
+            var (state, account, _) = token.Length > 0 ? await ServerProcess.Client().CheckAsync(token, true) : (SessionState.Denied, null, "");
+            if (state == SessionState.Ok && account != null) Account.Accept(token, account);
+            else
             {
-                var login = new LoginWindow(message);
+                var auth = new AuthWindow();
                 var done = new System.Threading.Tasks.TaskCompletionSource();
-                login.Closed += (_, _) => done.TrySetResult();
-                login.Show();
+                auth.Closed += (_, _) => done.TrySetResult();
+                auth.Show();
                 await done.Task;
-                if (!login.SignedIn) { Shutdown(); return; }
+                if (!auth.SignedIn) { Shutdown(); return; }
                 show = true;
             }
             var w = new MainWindow();
@@ -69,7 +72,7 @@ public partial class App : Application
             }
             if (Array.IndexOf(e.Args, "--panel") >= 0)
             {
-                var panel = new PanelWindow();
+                var panel = new SetupWindow();
                 panel.Closed += (_, _) => Shutdown();
                 panel.Show();
                 return;

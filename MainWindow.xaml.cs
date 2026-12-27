@@ -44,6 +44,7 @@ public partial class MainWindow : Window
         InitVoiceUi();
         InitAgent();
         SetupTray();
+        InitAccount();
         StartInfoTimers();
         Closing += OnClosing;
         Dispatcher.InvokeAsync(async () => { try { await StartupAsync(); } catch { } });
@@ -211,6 +212,7 @@ public partial class MainWindow : Window
 
     void OnModelButton(object sender, RoutedEventArgs e)
     {
+        if (!NeedOwner()) return;
         ModelPopup.PlacementTarget = ModelBtn;
         ModelPopup.IsOpen = !ModelPopup.IsOpen;
     }
@@ -235,6 +237,7 @@ public partial class MainWindow : Window
 
     async void OnConnect(object sender, RoutedEventArgs e)
     {
+        if (!NeedOwner()) return;
         var key = KeyBox.Password.Trim();
         if (key.Length == 0) { SetupStatus.Text = "Önce API anahtarını yapıştır."; return; }
         SetupStatus.Text = "Kontrol ediliyor…";
@@ -308,7 +311,7 @@ public partial class MainWindow : Window
         SelectTab("Ses");
     }
 
-    void OnVoiceButton(object sender, RoutedEventArgs e) => OpenVoicePopup(VoiceBtn, PlacementMode.Top);
+    void OnVoiceButton(object sender, RoutedEventArgs e) { if (NeedOwner()) OpenVoicePopup(VoiceBtn, PlacementMode.Top); }
 
     void OnSpeakToggle(object sender, RoutedEventArgs e)
     {
@@ -511,6 +514,7 @@ public partial class MainWindow : Window
     /// <summary>"Aria" denince ya da mikrofon düğmesine basınca: dinle, Gemini'ye gönder, cevabı seslendir.</summary>
     async Task<bool> VoiceTurnAsync(bool followUp = false)
     {
+        if (!Account.Can("voice")) { StatusText.Text = "Sesli asistan iznin yok"; return false; }
         if (_busy || _gemini is null) return false;
         if (!EnsureMicAccess()) return false;
         _busy = true;
@@ -566,6 +570,7 @@ public partial class MainWindow : Window
 
     async void OnUpdate(object sender, RoutedEventArgs e)
     {
+        if (!NeedOwner()) return;
         if (_update?.Newer == true)
         {
             UpdateText.Text = "İndiriliyor, Aria yeniden başlayacak…";
@@ -596,12 +601,13 @@ public partial class MainWindow : Window
 
     void OnQuickFile(object sender, RoutedEventArgs e)
     {
+        if (!Need("files")) return;
         var dlg = new Microsoft.Win32.OpenFileDialog();
         if (dlg.ShowDialog() == true) Open(dlg.FileName);
     }
 
-    void OnQuickApps(object sender, RoutedEventArgs e) => Open("shell:AppsFolder");
-    void OnQuickSettings(object sender, RoutedEventArgs e) => Open("ms-settings:");
+    void OnQuickApps(object sender, RoutedEventArgs e) { if (Need("app_open")) Open("shell:AppsFolder"); }
+    void OnQuickSettings(object sender, RoutedEventArgs e) { if (NeedOwner()) Open("ms-settings:"); }
 
     // ---- Pencere ve sistem tepsisi ----
     void SetupTray()

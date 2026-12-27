@@ -230,6 +230,14 @@ Check("operatör ağındaki 100.x, Tailscale değilse red", !Peer("100.90.1.2", 
 Check("100.x kaynağı ev arayüzüne gelirse red", !Peer("100.90.1.2", "192.168.1.5", true));
 Check("internetten gelen red", !Peer("8.8.8.8", "100.80.3.4", true));
 
+{
+    int ran = 0;
+    var limited = new ToolRunner(new ToolHost { Can = t => Aria.Server.Caps.ForTool(t) == "ai_chat", Plugin = (_, _) => { ran++; return ""; } });
+    var toolArgs = System.Text.Json.JsonSerializer.SerializeToElement(new { name = "m" });
+    Check("izinsiz üye aracı çalıştıramaz", (await limited.CallAsync("run_plugin", toolArgs)).Contains("izni yok") && ran == 0);
+    Check("bilinmeyen araç en yüksek yetkiyi ister", Aria.Server.Caps.ForTool("yeni_arac") == "system_advanced");
+}
+
 await ServerTests.Run(Check);
 
 Console.WriteLine($"\n{passed} gecti, {failed} kaldi");

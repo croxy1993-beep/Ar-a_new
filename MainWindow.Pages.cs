@@ -16,7 +16,7 @@ namespace Aria;
 /// <summary>Sayfalar: Ana Sayfa, Asistan, Sistem, Ayarlar, Hakkında.</summary>
 public partial class MainWindow
 {
-    enum PageId { Home, Assistant, SystemInfo, Plugins, Settings, About }
+    enum PageId { Home, Assistant, SystemInfo, Plugins, Settings, About, Server }
     PageId _page = PageId.Home;
     long _lastRx, _lastTx;
     DateTime _lastNet = DateTime.MinValue;
@@ -27,6 +27,7 @@ public partial class MainWindow
 
     void ShowPage(PageId p)
     {
+        if (!MayOpen(p)) return;
         _page = p;
         bool home = p == PageId.Home;
         HomeGrid.Visibility = home ? Visibility.Visible : Visibility.Collapsed;
@@ -34,7 +35,7 @@ public partial class MainWindow
         var pages = new (Border page, PageId id)[]
         {
             (PageAssistant, PageId.Assistant), (PageSystem, PageId.SystemInfo),
-            (PagePlugins, PageId.Plugins), (PageSettings, PageId.Settings), (PageAbout, PageId.About)
+            (PagePlugins, PageId.Plugins), (PageSettings, PageId.Settings), (PageAbout, PageId.About), (PageServer, PageId.Server)
         };
         foreach (var (page, id) in pages)
         {
@@ -49,7 +50,7 @@ public partial class MainWindow
             else page.Visibility = Visibility.Collapsed;
         }
 
-        var navs = new[] { (NavHome, PageId.Home), (NavAssistant, PageId.Assistant), (NavSystem, PageId.SystemInfo), (NavPlugins, PageId.Plugins), (NavSettings, PageId.Settings), (NavAbout, PageId.About) };
+        var navs = new[] { (NavHome, PageId.Home), (NavAssistant, PageId.Assistant), (NavSystem, PageId.SystemInfo), (NavPlugins, PageId.Plugins), (NavSettings, PageId.Settings), (NavAbout, PageId.About), (NavServer, PageId.Server) };
         foreach (var (btn, id) in navs)
         {
             btn.Background = id == p ? Hex("#408A3DFF") : Brushes.Transparent;
@@ -83,7 +84,7 @@ public partial class MainWindow
     void OnNavSettings(object sender, RoutedEventArgs e) => ShowPage(PageId.Settings);
     void OnNavAbout(object sender, RoutedEventArgs e) => ShowPage(PageId.About);
     void OnNavPlugins(object sender, RoutedEventArgs e) => ShowPage(PageId.Plugins);
-    void OnTaskMgr(object sender, RoutedEventArgs e) => Open("taskmgr");
+    void OnTaskMgr(object sender, RoutedEventArgs e) { if (Need("system_advanced")) Open("taskmgr"); }
 
     // ---- Ayarlar sekmeleri ----
     void OnTabChanged(object sender, RoutedEventArgs e)
@@ -300,6 +301,7 @@ public partial class MainWindow
 
     async void OnOptimize(object sender, RoutedEventArgs e)
     {
+        if (!Need("system_advanced")) return;
         if (MessageBox.Show("Bir günden eski geçici dosyalar silinsin ve en çok bellek kullanan programlar listelensin mi?\n(Hiçbir program kapatılmaz.)",
                 "Aria · Sistemi Optimize Et", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
         OptimizeText.Text = "Optimize ediliyor…";

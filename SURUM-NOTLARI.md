@@ -1,10 +1,6 @@
-# Aria 1.2.0
+# Aria 1.3.0
 
-**Yükseltmeden önce README'deki "İlk kurulum" bölümünü okuyun: Discord girişi artık zorunlu.**
-
-- Ev bilgisayarında çalışan ARIA sunucusu ve /arya Discord botu.
-- Sunucu paneli ve Windows açılışında otomatik başlatma.
-- Her telefona ayrı eşleştirme ve iptal; Tailscale ile ev dışından bağlantı.
-- Telefon bağlantısı HTTPS; ekran ve kontrol izni ayrı.
-- Güncellemeler imza doğrulanmadan kurulmaz.
-- Arayüz dosyasındaki, uygulamanın derlenmesini engelleyen hata düzeltildi.
+- Ayrı ekranlar: Discord girişi, sunucuya katılma, erişim izni bekleme ve ana ekran.
+- Sağ üstte Discord profiliniz: fotoğraf, ad, sunucudaki rol, bağlantı durumu, çıkış.
+- Küçük sunucu paneli yerine uygulama içinde Sunucu Yönetimi sayfası (yalnızca yöneticiler).
+- Erişim izni verilen üyeler yalnızca izinli özellikleri kullanabilir.

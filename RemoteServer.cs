@@ -482,6 +482,12 @@ form button{background:linear-gradient(90deg,#c084fc,#8b5cf6);border:0;border-ra
 #scrst{padding:0 16px 4px;color:#b9a6e8;font-size:12px}
 #stats{padding:12px 16px;display:grid;grid-template-columns:1fr 1fr;gap:10px;overflow:auto}
 .c{background:#150b2ecc;border:1px solid #6d3fd455;border-radius:14px;padding:12px}.c b{display:block;font-size:22px;margin-top:4px}.c span{color:#b9a6e8;font-size:12px}
+/* masaüstüyle aynı neon-mor kimlik */
+body{background:#0a0316 linear-gradient(160deg,#0a0316 0%,#150530 60%,#2a0a5e 100%) fixed}
+header{border-bottom:1px solid #9a3dff55;padding-bottom:12px}
+.logo{background:linear-gradient(135deg,#9b30ff,#5b17d6);color:#fff;border:1px solid #c084fc;box-shadow:0 0 18px #992fffaa;font-size:20px}
+#tabs button{border-color:#9a3dff80;background:#160429b0}#tabs .on{background:linear-gradient(135deg,#9b30ff,#5b17d6);box-shadow:0 0 14px #992fff88}
+.grid button,.keys button{background:#160429b0;border-color:#9a3dff80}
 </style></head><body>
 <header><div class="logo">A</div><div><h1>ARIA</h1><small>TELEFON KONTROLÜ</small></div><span id="st">bağlanıyor…</span></header>
 <div id="tabs"><button data-p="chat" class="on">Sohbet</button><button data-p="scr">Ekran</button><button data-p="sys">Sistem</button></div>
