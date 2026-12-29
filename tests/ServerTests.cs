@@ -26,6 +26,14 @@ sealed class FakeDiscord
     public WebSocket? Socket;
     public int Connections, CloseWith;
     readonly HttpListener _l = new();
+    readonly SemaphoreSlim _send = new(1, 1);
+
+    async Task SendTo(WebSocket ws, object o)
+    {
+        await _send.WaitAsync();
+        try { await ws.SendAsync(JsonSerializer.SerializeToUtf8Bytes(o), WebSocketMessageType.Text, true, default); }
+        finally { _send.Release(); }
+    }
 
     public FakeDiscord(int port)
     {
@@ -34,7 +42,21 @@ sealed class FakeDiscord
         _ = Task.Run(async () => { while (_l.IsListening) { var c = await _l.GetContextAsync(); _ = Task.Run(() => Handle(c)); } });
     }
 
-    public Task Push(string type, object d) => Socket!.SendAsync(JsonSerializer.SerializeToUtf8Bytes(new { op = 0, t = type, s = 1, d }), WebSocketMessageType.Text, true, default);
+    /// <summary>Bot yeniden bağlanıyorsa açık bağlantıyı bekler; kopmuş bağlantı testi çökertmez.</summary>
+    public async Task Push(string type, object d)
+    {
+        for (int attempt = 0; attempt < 100; attempt++)
+        {
+            var ws = Socket;
+            if (ws?.State == WebSocketState.Open)
+            {
+                try { await SendTo(ws, new { op = 0, t = type, s = 1, d }); return; }
+                catch (Exception ex) when (ex is WebSocketException or InvalidOperationException or ObjectDisposedException or HttpListenerException) { }
+            }
+            await Task.Delay(100);
+        }
+        throw new InvalidOperationException("taklit Discord: bağlantı yok");
+    }
 
     async Task Handle(HttpListenerContext c)
     {
@@ -69,9 +91,9 @@ sealed class FakeDiscord
     {
         var ws = (await c.AcceptWebSocketAsync(null)).WebSocket;
         Socket = ws; Interlocked.Increment(ref Connections);
-        async Task Send(object o) => await ws.SendAsync(JsonSerializer.SerializeToUtf8Bytes(o), WebSocketMessageType.Text, true, default);
+        Task Send(object o) => SendTo(ws, o);
         if (CloseWith != 0) { await ws.CloseOutputAsync((WebSocketCloseStatus)CloseWith, "x", default); return; }
-        await Send(new { op = 10, d = new { heartbeat_interval = 200 } });
+        await Send(new { op = 10, d = new { heartbeat_interval = 1000 } });
         var buf = new byte[65536];
         try
         {
@@ -87,7 +109,7 @@ sealed class FakeDiscord
                 if (op == 6) await Send(new { op = 0, t = "RESUMED", s = 2, d = new { } });
             }
         }
-        catch (WebSocketException) { }
+        catch (Exception ex) when (ex is WebSocketException or InvalidOperationException or ObjectDisposedException or HttpListenerException) { }
     }
 }
 
