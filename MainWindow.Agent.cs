@@ -63,6 +63,9 @@ public partial class MainWindow
         _toolHost.Meeting = MeetingAsync;
         _toolHost.Plugin = (name, start) => Dispatcher.Invoke(() => PluginControl(name, start));
         _toolHost.Can = tool => Account.Can(Aria.Server.Caps.ForTool(tool));
+        _toolHost.Discord = (action, user, minutes, reason) => Account.IsOwner
+            ? DiscordAdmin.RunAsync(ServerProcess.Client(), Account.Token, ConfirmAsync, action, user, minutes, reason)
+            : System.Threading.Tasks.Task.FromResult("Discord yönetimi yalnızca ARIA yöneticilerine açık.");
         _tools = new ToolRunner(_toolHost);
         RegisterHotkeys();
         InitWakeExtras();

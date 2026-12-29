@@ -41,7 +41,13 @@ public partial class MainWindow
         ConnText.Text = "Discord botu: " + a.Bot;
         GuildName.Text = a.Guild;
         GuildRole.Text = $"Sunucu rolün: {a.Role}" + (a.Owner ? "  •  ARIA yöneticisi" : "");
-        GuildVerified.Text = $"Üyelik doğrulandı: {Account.Verified:HH:mm}";
+        GuildVerified.Text = "Sunucuya Bağlı ✓";
+
+        HeroQuote.Text = $"\"Her zaman yanındayım, {name}!\"";
+        GuildStats.Text = a.Members > 0 ? $"Üye: {a.Members:N0}  •  Çevrimiçi: {a.Online:N0}" : "Üye sayısı alınamadı";
+        // Uzaktan izin anahtarlarını yalnızca yöneticiler değiştirebilir.
+        RemoteScreenCheck.IsEnabled = a.Owner;
+        RemoteControlCheck.IsEnabled = a.Owner;
 
         var owner = a.Owner ? Visibility.Visible : Visibility.Collapsed;
         NavServer.Visibility = owner;
@@ -54,6 +60,50 @@ public partial class MainWindow
             _avatarShown = a.Avatar;
             ProfileAvatar.Fill = new ImageBrush(new BitmapImage(new Uri(a.Avatar))) { Stretch = Stretch.UniformToFill };
         }
+    }
+
+    // ---- Asistan sayfasındaki ses halkaları ----
+    bool _orbReady;
+    void InitOrb()
+    {
+        if (_orbReady) return;
+        _orbReady = true;
+        // Konuşurken TTS seviyesi, kayıt sırasında mikrofon seviyesi.
+        Orb.Source = () =>
+        {
+            // Yalnızca gerçek veri: TTS sesinin zarfı. Windows sesi seviye vermez, halkalar durur.
+            double voice = 0;
+            if (_mouth == 1 && _env != null)
+            {
+                int i = (int)((DateTime.Now - _envStart).TotalMilliseconds / 40);
+                if (i >= 0 && i < _env.Length) voice = _env[i];
+            }
+            return Math.Max(MicRecorder.Level, voice);
+        };
+        var label = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(400) };
+        label.Tick += (_, _) => { if (Orb.IsVisible) OrbState.Text = StatusText.Text; };
+        label.Start();
+    }
+
+    // ---- Telefon sayfasındaki cihaz listesi ----
+    internal void RefreshDevices()
+    {
+        DeviceList.Children.Clear();
+        var devices = _remote?.Devices.List() ?? Array.Empty<PairedDevice>();
+        if (devices.Count == 0) DeviceList.Children.Add(Ui.Label("Eşleşmiş telefon yok. Soldaki QR kodu okutun.", 12, "#B58FE8"));
+        foreach (var d in devices)
+        {
+            var row = new System.Windows.Controls.DockPanel { Margin = new Thickness(0, 3, 0, 3) };
+            var remove = Ui.Button("Kaldır", () => _remote!.Devices.Remove(d.Id));
+            System.Windows.Controls.DockPanel.SetDock(remove, System.Windows.Controls.Dock.Right);
+            row.Children.Add(remove);
+            var allowed = new System.Collections.Generic.List<string>();
+            if (_sessions.IsApproved(d.Id, RemoteNeed.Screen)) allowed.Add("ekran onaylı");
+            if (_sessions.IsApproved(d.Id, RemoteNeed.Control)) allowed.Add("kontrol onaylı");
+            row.Children.Add(Ui.Label($"{d.Name} · {d.Created.ToLocalTime():dd.MM.yyyy}" + (allowed.Count > 0 ? "\n" + string.Join(", ", allowed) : ""), 12.5));
+            DeviceList.Children.Add(row);
+        }
+        if (devices.Count > 0) DeviceList.Children.Add(Ui.Button("Açık izinleri şimdi kes", () => { RevokeRemote(); RefreshDevices(); }));
     }
 
     // ---- İzin denetimi ----
@@ -75,6 +125,7 @@ public partial class MainWindow
     {
         PageId.Server or PageId.Settings => NeedOwner(),
         PageId.Assistant => Need("ai_chat"),
+        PageId.Phone => Need("phone"),
         PageId.Plugins => Account.Can("app_open") || Need("game_open"),
         _ => true
     };

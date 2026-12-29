@@ -21,16 +21,27 @@
             <Setter Property="Foreground" Value="#F7F2FF"/>
             <Setter Property="VerticalAlignment" Value="Center"/>
         </Style>
+        <LinearGradientBrush x:Key="Glass" StartPoint="0,0" EndPoint="1,1">
+            <GradientStop Color="#D0180733" Offset="0"/>
+            <GradientStop Color="#C00D0220" Offset="0.65"/>
+            <GradientStop Color="#C0220850" Offset="1"/>
+        </LinearGradientBrush>
+        <LinearGradientBrush x:Key="Edge" StartPoint="0,0" EndPoint="1,1">
+            <GradientStop Color="#C0B45CFF" Offset="0"/>
+            <GradientStop Color="#409A3DFF" Offset="0.5"/>
+            <GradientStop Color="#A07C3AED" Offset="1"/>
+        </LinearGradientBrush>
+        <LinearGradientBrush x:Key="Accent" StartPoint="0,0" EndPoint="1,0">
+            <GradientStop Color="#A855F7" Offset="0"/>
+            <GradientStop Color="#6D28D9" Offset="1"/>
+        </LinearGradientBrush>
         <Style x:Key="Card" TargetType="Border">
-            <Setter Property="Background" Value="#B0160429"/>
-            <Setter Property="BorderBrush" Value="#809A3DFF"/>
+            <Setter Property="Background" Value="{StaticResource Glass}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource Edge}"/>
             <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="CornerRadius" Value="12"/>
-            <Setter Property="Padding" Value="14,12"/>
+            <Setter Property="CornerRadius" Value="16"/>
+            <Setter Property="Padding" Value="16,14"/>
             <Setter Property="Margin" Value="0,0,0,12"/>
-            <Setter Property="Effect">
-                <Setter.Value><DropShadowEffect Color="#992FFF" BlurRadius="16" ShadowDepth="0" Opacity="0.28"/></Setter.Value>
-            </Setter>
         </Style>
         <Style x:Key="Ghost" TargetType="Button">
             <Setter Property="Foreground" Value="#BC9DE0"/>
@@ -58,21 +69,31 @@
             <Setter Property="Foreground" Value="#E2C9FF"/>
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="BorderBrush" Value="Transparent"/>
-            <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="Height" Value="40"/>
+            <Setter Property="Height" Value="42"/>
             <Setter Property="Margin" Value="0,0,0,8"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="10" Padding="12,0">
+                        <Border x:Name="b" CornerRadius="12" Padding="12,0" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" RenderTransformOrigin="0.5,0.5">
+                            <Border.RenderTransform><ScaleTransform/></Border.RenderTransform>
                             <ContentPresenter VerticalAlignment="Center"/>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="b" Property="Background" Value="#26992FFF"/>
+                                <Setter TargetName="b" Property="Background" Value="#33A855F7"/>
+                                <Setter TargetName="b" Property="BorderBrush" Value="#D0C084FC"/>
+                                <Trigger.EnterActions><BeginStoryboard><Storyboard>
+                                    <DoubleAnimation Storyboard.TargetName="b" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)" To="1.03" Duration="0:0:0.12"/>
+                                    <DoubleAnimation Storyboard.TargetName="b" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" To="1.03" Duration="0:0:0.12"/>
+                                </Storyboard></BeginStoryboard></Trigger.EnterActions>
+                                <Trigger.ExitActions><BeginStoryboard><Storyboard>
+                                    <DoubleAnimation Storyboard.TargetName="b" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)" To="1" Duration="0:0:0.16"/>
+                                    <DoubleAnimation Storyboard.TargetName="b" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" To="1" Duration="0:0:0.16"/>
+                                </Storyboard></BeginStoryboard></Trigger.ExitActions>
                             </Trigger>
+                            <Trigger Property="IsPressed" Value="True"><Setter TargetName="b" Property="Opacity" Value="0.8"/></Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="b" Property="BorderThickness" Value="2"/></Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
@@ -107,22 +128,33 @@
             </Setter>
         </Style>
         <Style x:Key="Pill" TargetType="Button">
-            <Setter Property="Foreground" Value="#0A060D"/>
+            <Setter Property="Foreground" Value="#FFFFFF"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="Height" Value="40"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border CornerRadius="20" Padding="26,0">
-                            <Border.Background>
-                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                                    <GradientStop Color="#6A5FFF" Offset="0"/>
-                                    <GradientStop Color="#8A3DFF" Offset="1"/>
-                                </LinearGradientBrush>
-                            </Border.Background>
+                        <Border x:Name="b" CornerRadius="12" Padding="20,0" Background="{StaticResource Accent}" BorderBrush="#80C084FC" BorderThickness="1" RenderTransformOrigin="0.5,0.5">
+                            <Border.RenderTransform><ScaleTransform/></Border.RenderTransform>
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="b" Property="Background" Value="#8B3CF0"/>
+                                <Setter TargetName="b" Property="BorderBrush" Value="#D0C084FC"/>
+                                <Trigger.EnterActions><BeginStoryboard><Storyboard>
+                                    <DoubleAnimation Storyboard.TargetName="b" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)" To="1.03" Duration="0:0:0.12"/>
+                                    <DoubleAnimation Storyboard.TargetName="b" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" To="1.03" Duration="0:0:0.12"/>
+                                </Storyboard></BeginStoryboard></Trigger.EnterActions>
+                                <Trigger.ExitActions><BeginStoryboard><Storyboard>
+                                    <DoubleAnimation Storyboard.TargetName="b" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)" To="1" Duration="0:0:0.16"/>
+                                    <DoubleAnimation Storyboard.TargetName="b" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" To="1" Duration="0:0:0.16"/>
+                                </Storyboard></BeginStoryboard></Trigger.ExitActions>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True"><Setter TargetName="b" Property="Opacity" Value="0.8"/></Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="b" Property="BorderThickness" Value="2"/></Trigger>
+                        </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
@@ -150,21 +182,20 @@
         </Style>
         <Style x:Key="Tab" TargetType="RadioButton">
             <Setter Property="Foreground" Value="#E2C9FF"/>
-            <Setter Property="Margin" Value="0,0,8,0"/>
+            <Setter Property="Margin" Value="0,0,8,8"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="RadioButton">
-                        <Border x:Name="b" CornerRadius="9" Padding="16,8" Background="#30145A" BorderBrush="#33904ADF" BorderThickness="1">
-                            <ContentPresenter HorizontalAlignment="Center"/>
+                        <Border x:Name="b" CornerRadius="11" Padding="16,9" Background="#40200A45" BorderBrush="#44904ADF" BorderThickness="1">
+                            <ContentPresenter/>
                         </Border>
                         <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="#559E40FF"/></Trigger>
                             <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="b" Property="Background" Value="#508A3DFF"/>
-                                <Setter TargetName="b" Property="BorderBrush" Value="#A08A3DFF"/>
-                            </Trigger>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="b" Property="Background" Value="#339E40FF"/>
+                                <Setter TargetName="b" Property="Background" Value="{StaticResource Accent}"/>
+                                <Setter TargetName="b" Property="BorderBrush" Value="#C084FC"/>
+                                <Setter Property="Foreground" Value="White"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -172,16 +203,13 @@
             </Setter>
         </Style>
         <Style x:Key="PageBox" TargetType="Border">
-            <Setter Property="Background" Value="#DD0D0316"/>
-            <Setter Property="BorderBrush" Value="#809A3DFF"/>
+            <Setter Property="Background" Value="#66080112"/>
+            <Setter Property="BorderBrush" Value="{StaticResource Edge}"/>
             <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="CornerRadius" Value="16"/>
+            <Setter Property="CornerRadius" Value="20"/>
             <Setter Property="Padding" Value="22,18"/>
             <Setter Property="Margin" Value="8,0,24,8"/>
             <Setter Property="Visibility" Value="Collapsed"/>
-            <Setter Property="Effect">
-                <Setter.Value><DropShadowEffect Color="#992FFF" BlurRadius="22" ShadowDepth="0" Opacity="0.3"/></Setter.Value>
-            </Setter>
         </Style>
         <Style x:Key="Chip" TargetType="Button">
             <Setter Property="Foreground" Value="#ECDCFF"/>
@@ -190,28 +218,56 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="b" CornerRadius="14" Padding="14,5" Background="#331E0630" BorderBrush="#809A3DFF" BorderThickness="1">
+                        <Border x:Name="b" CornerRadius="14" Padding="14,6" Background="#4D1E0A4A" BorderBrush="#809A3DFF" BorderThickness="1" RenderTransformOrigin="0.5,0.5">
+                            <Border.RenderTransform><ScaleTransform/></Border.RenderTransform>
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
                         <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="#558A3DFF"/></Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="b" Property="Background" Value="#778A3DFF"/>
+                                <Setter TargetName="b" Property="BorderBrush" Value="#D0C084FC"/>
+                                <Trigger.EnterActions><BeginStoryboard><Storyboard>
+                                    <DoubleAnimation Storyboard.TargetName="b" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)" To="1.03" Duration="0:0:0.12"/>
+                                    <DoubleAnimation Storyboard.TargetName="b" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" To="1.03" Duration="0:0:0.12"/>
+                                </Storyboard></BeginStoryboard></Trigger.EnterActions>
+                                <Trigger.ExitActions><BeginStoryboard><Storyboard>
+                                    <DoubleAnimation Storyboard.TargetName="b" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)" To="1" Duration="0:0:0.16"/>
+                                    <DoubleAnimation Storyboard.TargetName="b" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" To="1" Duration="0:0:0.16"/>
+                                </Storyboard></BeginStoryboard></Trigger.ExitActions>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True"><Setter TargetName="b" Property="Opacity" Value="0.8"/></Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="b" Property="BorderThickness" Value="2"/></Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
         </Style>
         <Style x:Key="Tile" TargetType="Button">
-            <Setter Property="Foreground" Value="#ECDCFF"/>
-            <Setter Property="Margin" Value="3"/>
+            <Setter Property="Foreground" Value="#F3EAFF"/>
+            <Setter Property="Margin" Value="4"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="b" CornerRadius="10" Padding="4,8" Background="#331E0630" BorderBrush="#509A3DFF" BorderThickness="1">
+                        <Border x:Name="b" CornerRadius="12" Padding="4,10" Background="#55200A45" BorderBrush="#669A3DFF" BorderThickness="1" RenderTransformOrigin="0.5,0.5">
+                            <Border.RenderTransform><ScaleTransform/></Border.RenderTransform>
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
                         <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="#558A3DFF"/></Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="b" Property="Background" Value="#888A3DFF"/>
+                                <Setter TargetName="b" Property="BorderBrush" Value="#D0C084FC"/>
+                                <Trigger.EnterActions><BeginStoryboard><Storyboard>
+                                    <DoubleAnimation Storyboard.TargetName="b" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)" To="1.03" Duration="0:0:0.12"/>
+                                    <DoubleAnimation Storyboard.TargetName="b" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" To="1.03" Duration="0:0:0.12"/>
+                                </Storyboard></BeginStoryboard></Trigger.EnterActions>
+                                <Trigger.ExitActions><BeginStoryboard><Storyboard>
+                                    <DoubleAnimation Storyboard.TargetName="b" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)" To="1" Duration="0:0:0.16"/>
+                                    <DoubleAnimation Storyboard.TargetName="b" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" To="1" Duration="0:0:0.16"/>
+                                </Storyboard></BeginStoryboard></Trigger.ExitActions>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True"><Setter TargetName="b" Property="Opacity" Value="0.8"/></Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="b" Property="BorderThickness" Value="2"/></Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
@@ -221,13 +277,26 @@
 
 
     <Grid>
-        <Viewbox Stretch="UniformToFill" ClipToBounds="True">
-            <Grid Width="1672" Height="941">
-                <Image Source="Assets/bg.jpg"/>
-
-            </Grid>
+        <Viewbox Stretch="UniformToFill" ClipToBounds="True" IsHitTestVisible="False">
+            <Canvas Width="1672" Height="941">
+                <Rectangle Width="1672" Height="941">
+                    <Rectangle.Fill>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                            <GradientStop Color="#07010F" Offset="0"/>
+                            <GradientStop Color="#12032A" Offset="0.55"/>
+                            <GradientStop Color="#1F0650" Offset="1"/>
+                        </LinearGradientBrush>
+                    </Rectangle.Fill>
+                </Rectangle>
+                <Ellipse Canvas.Left="760" Canvas.Top="-620" Width="820" Height="820" StrokeThickness="3">
+                    <Ellipse.Stroke><LinearGradientBrush StartPoint="0,1" EndPoint="1,0"><GradientStop Color="#00A855F7" Offset="0.2"/><GradientStop Color="#A0C084FC" Offset="0.55"/><GradientStop Color="#00A855F7" Offset="0.9"/></LinearGradientBrush></Ellipse.Stroke>
+                    <Ellipse.Fill><RadialGradientBrush Center="0.4,0.8" GradientOrigin="0.4,0.8"><GradientStop Color="#404C1D95" Offset="0"/><GradientStop Color="#00000000" Offset="0.8"/></RadialGradientBrush></Ellipse.Fill>
+                </Ellipse>
+                <Ellipse Canvas.Left="-500" Canvas.Top="640" Width="900" Height="700">
+                    <Ellipse.Fill><RadialGradientBrush><GradientStop Color="#507C3AED" Offset="0"/><GradientStop Color="#00000000" Offset="1"/></RadialGradientBrush></Ellipse.Fill>
+                </Ellipse>
+            </Canvas>
         </Viewbox>
-        <local:StarField/>
         <Grid>
             <Grid.RowDefinitions>
                 <RowDefinition Height="84"/>
@@ -529,25 +598,34 @@
 
             <!-- Yeni ana sayfa -->
             <Grid x:Name="HomeGrid" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" Margin="8,0,24,6">
-                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="320"/></Grid.ColumnDefinitions>
-                <!-- Eski karakter yalnızca giriş ekranında kalır; nesne ses seviyesi için korunur. -->
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="316"/></Grid.ColumnDefinitions>
                 <local:AvatarView x:Name="Avatar" Visibility="Collapsed"/>
 
                 <Grid Grid.Column="0">
                     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
 
-                    <Grid Margin="0,0,0,10">
-                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="10"/><ColumnDefinition Width="300"/></Grid.ColumnDefinitions>
-                        <Border Style="{StaticResource Card}" Margin="0" Padding="18,14">
+                    <Grid Margin="0,0,0,12">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="304"/></Grid.ColumnDefinitions>
+                        <Border Style="{StaticResource Card}" Margin="0">
                             <StackPanel VerticalAlignment="Center">
-                                <TextBlock Text="Discord Sunucusu" FontSize="17" FontWeight="SemiBold"/>
-                                <TextBlock x:Name="GuildName" Foreground="#E2C9FF" FontSize="13" Margin="0,2,0,10" TextTrimming="CharacterEllipsis"/>
-                                <TextBlock x:Name="GuildRole" FontSize="13.5"/>
-                                <TextBlock x:Name="GuildVerified" FontSize="12.5" Foreground="#3DFF8B" Margin="0,4,0,10"/>
-                                <Button Content="Sunucuya Git  ↗" Style="{StaticResource ABtn}" HorizontalAlignment="Left" Margin="0" Click="OnGoGuild"/>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                                    <TextBlock FontFamily="{StaticResource Icons}" Text="&#xE8BD;" Foreground="#C084FC" FontSize="17" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                    <TextBlock Text="Discord Sunucusu" FontSize="16" FontWeight="SemiBold"/>
+                                </StackPanel>
+                                <DockPanel>
+                                    <Image DockPanel.Dock="Left" Source="Assets/logo_big.png" Width="72" Height="72" Margin="0,0,14,0"/>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock x:Name="GuildName" FontSize="17" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock x:Name="GuildStats" Foreground="#C9A6F5" FontSize="12" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock x:Name="GuildRole" FontSize="12" Foreground="#E2C9FF" TextTrimming="CharacterEllipsis"/>
+                                        <Button Style="{StaticResource Chip}" HorizontalAlignment="Left" Margin="0,8,0,0" Click="OnGoGuild" ToolTip="Discord'da sunucuya git">
+                                            <TextBlock x:Name="GuildVerified" FontSize="12" Foreground="#4ADE80"/>
+                                        </Button>
+                                    </StackPanel>
+                                </DockPanel>
                             </StackPanel>
                         </Border>
-                        <Border Grid.Column="2" Style="{StaticResource Card}" Padding="14,10" Margin="0">
+                        <Grid Grid.Column="2"><Border Style="{StaticResource Card}" Padding="14,10" Margin="0">
                         <StackPanel>
                             <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
                                 <TextBlock FontFamily="{StaticResource Icons}" Text="&#xE9D9;" Foreground="#9F6FFF" Margin="0,0,10,0" VerticalAlignment="Center"/>
@@ -563,7 +641,7 @@
                                     <Grid Width="68" Height="68"><local:RingGauge x:Name="XRingRam"/><TextBlock x:Name="XTxtRam" Text="%0" FontSize="14" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/></Grid>
                                     <TextBlock Text="RAM" Style="{StaticResource Dim}" HorizontalAlignment="Center"/>
                                 </StackPanel>
-                                <StackPanel Grid.Column="2" HorizontalAlignment="Center">
+                                <StackPanel HorizontalAlignment="Center">
                                     <Grid Width="68" Height="68"><local:RingGauge x:Name="XRingDisk"/><TextBlock x:Name="XTxtDisk" Text="%0" FontSize="14" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/></Grid>
                                     <TextBlock Text="Disk" Style="{StaticResource Dim}" HorizontalAlignment="Center"/>
                                 </StackPanel>
@@ -573,12 +651,12 @@
                                 <TextBlock x:Name="XUptime" Text="" Style="{StaticResource Dim}" HorizontalAlignment="Right"/>
                             </Grid>
                         </StackPanel>
-                    </Border>
+                    </Border></Grid>
                     </Grid>
 
-                    <Border Grid.Row="1" Style="{StaticResource Card}" Padding="12,10" Margin="0,0,0,10">
+                    <Border Grid.Row="1" Style="{StaticResource Card}" Padding="12,10">
                         <StackPanel>
-                            <TextBlock Text="Hızlı Erişim" Style="{StaticResource CardTitle}" Margin="2,0,0,6"/>
+                            <TextBlock Text="Hızlı Erişim" Style="{StaticResource CardTitle}" Margin="4,0,0,4"/>
                             <UniformGrid Columns="6">
                                 <Button Style="{StaticResource Tile}" Tag="plugins" Click="OnTile"><StackPanel><TextBlock FontFamily="{StaticResource Icons}" Text="&#xE71D;" FontSize="20" Foreground="#9F6FFF" HorizontalAlignment="Center"/><TextBlock Text="Uygulama Yönetimi" FontSize="11" TextAlignment="Center" TextWrapping="Wrap" Margin="0,4,0,0"/></StackPanel></Button>
                                 <Button Style="{StaticResource Tile}" Tag="files" Click="OnTile"><StackPanel><TextBlock FontFamily="{StaticResource Icons}" Text="&#xE838;" FontSize="20" Foreground="#9F6FFF" HorizontalAlignment="Center"/><TextBlock Text="Dosya Yönetimi" FontSize="11" TextAlignment="Center" TextWrapping="Wrap" Margin="0,4,0,0"/></StackPanel></Button>
@@ -590,27 +668,37 @@
                         </StackPanel>
                     </Border>
 
-                    <Border Grid.Row="2" Style="{StaticResource Card}" Margin="0" Padding="14,10">
-                        <Grid>
-                            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                            <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
-                                <Image Source="Assets/logo_small.png" Width="30" Height="30" Margin="0,0,10,0"/>
-                                <TextBlock Text="ARIA" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                                <Ellipse Width="8" Height="8" Fill="#3DFF8B" Margin="12,2,6,0" VerticalAlignment="Center"/>
-                                <TextBlock Text="Çevrimiçi" Foreground="#3DFF8B" FontSize="12.5" VerticalAlignment="Center"/>
-                            </StackPanel>
-                            <Border Grid.Row="1" Background="#551E0630" BorderBrush="#409A3DFF" BorderThickness="1" CornerRadius="12" Padding="14,8" HorizontalAlignment="Left" VerticalAlignment="Top" MaxWidth="640">
-                                <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="84">
-                                    <TextBlock x:Name="ReplyText" Text="Merhaba! Ben ARIA. Bilgisayarınızı yönetmek ve herhangi bir konuda yardımcı olmak için buradayım." FontSize="14.5" TextWrapping="Wrap" Foreground="#EEE3FF"/>
-                                </ScrollViewer>
-                            </Border>
-                            <WrapPanel Grid.Row="2" Margin="0,8,0,0">
+                    <Border Grid.Row="2" Style="{StaticResource Card}" Margin="0" Padding="22,14">
+                        <DockPanel>
+                            <ScrollViewer DockPanel.Dock="Bottom" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                                <WrapPanel Grid.Row="2" Margin="0,8,0,0">
                                 <Button Content="Sistem bilgilerini göster" Style="{StaticResource Chip}" Tag="Sistem bilgilerini göster" Click="OnChip"/>
                                 <Button Content="Masaüstünde ne var?" Style="{StaticResource Chip}" Tag="Masaüstünde ne var?" Click="OnChip"/>
                                 <Button Content="Marx'ı çalıştır" Style="{StaticResource Chip}" Tag="Marx'ı çalıştır" Click="OnChip"/>
                                 <Button Content="Bugün hava nasıl?" Style="{StaticResource Chip}" Tag="Bugün hava nasıl?" Click="OnChip"/>
                             </WrapPanel>
-                        </Grid>
+                            </ScrollViewer>
+                            <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <Viewbox MaxHeight="190" MaxWidth="190" Margin="0,0,24,0">
+                                    <Image Source="Assets/logo_big.png" Width="200" Height="200"/>
+                                </Viewbox>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Ellipse Width="9" Height="9" Fill="#4ADE80" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                                        <TextBlock Text="Çevrimiçi" Foreground="#4ADE80"/>
+                                    </StackPanel>
+                                    <TextBlock Text="A R I A" FontSize="40" FontWeight="Bold"/>
+                                    <TextBlock Text="Gelişmiş Yapay Zekâ Asistanı" FontSize="15" Foreground="#E2C9FF"/>
+                                    <TextBlock x:Name="HeroQuote" FontStyle="Italic" Foreground="#C9A6F5" Margin="0,6,0,8" TextWrapping="Wrap"/>
+                                    <Border CornerRadius="12" Background="#40200A45" BorderBrush="#559A3DFF" BorderThickness="1" Padding="12,8" HorizontalAlignment="Left">
+                                        <ScrollViewer MaxHeight="72" VerticalScrollBarVisibility="Auto">
+                                            <TextBlock x:Name="ReplyText" TextWrapping="Wrap" FontSize="13"/>
+                                        </ScrollViewer>
+                                    </Border>
+                                </StackPanel>
+                            </Grid>
+                        </DockPanel>
                     </Border>
                 </Grid>
 
@@ -719,6 +807,77 @@
             </Grid>
 
             <!-- Sayfalar -->
+            <Border x:Name="PagePhone" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" Style="{StaticResource PageBox}">
+                <DockPanel>
+                    <Grid DockPanel.Dock="Top">
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                        <Border Width="46" Height="46" CornerRadius="14" Background="{StaticResource Accent}" Margin="0,0,14,0">
+                            <TextBlock FontFamily="{StaticResource Icons}" Text="&#xE8EA;" FontSize="21" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="Telefon Bağlantısı" FontSize="23" FontWeight="SemiBold"/>
+                            <TextBlock Text="Eşleştirme, cihazlar, ekran ve uzaktan kontrol izinleri" Style="{StaticResource Dim}"/>
+                        </StackPanel>
+                    </StackPanel>
+                    </Grid>
+                    <Grid>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="14"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <StackPanel>
+                                <Border Style="{StaticResource Card}" Padding="16,12" Margin="0,0,0,10">
+                                    <StackPanel>
+                                        <TextBlock Text="Bağlanmak için QR kodu telefonunun kamerasıyla okut" FontSize="15" FontWeight="SemiBold"/>
+                                        <Image x:Name="QrImage" Width="230" Height="230" HorizontalAlignment="Left" Margin="0,12,0,0" Visibility="Collapsed" RenderOptions.BitmapScalingMode="NearestNeighbor"/>
+                                        <TextBlock x:Name="RemoteUrlText" Style="{StaticResource Dim}" TextWrapping="Wrap" FontSize="11" Margin="0,8,0,0"/>
+                                        <TextBlock x:Name="RemoteStatus" Style="{StaticResource Dim}" Margin="0,6,0,0"/>
+                                        
+                                        <Button Content="Tüm telefonları kaldır" Style="{StaticResource Pill}" Height="32" Margin="0,8,0,0" HorizontalAlignment="Left" Click="OnRemoteNewKey"/>
+                                        <TextBlock Text="Ev dışından bağlanmak için iki cihazda da Tailscale açık olmalı. Dosya silme, uygulama kapatma, yazma ve pano okuma gibi riskli işlemler telefondan yapılamaz." Style="{StaticResource Dim}" TextWrapping="Wrap" FontSize="11.5" Margin="0,10,0,0"/>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </ScrollViewer>
+                        <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto">
+                            <StackPanel>
+                                <Border Style="{StaticResource Card}" Padding="16,12" Margin="0,0,0,10">
+                                    <Grid>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="Telefondan Kontrol" FontSize="15" FontWeight="SemiBold"/>
+                                            <TextBlock Text="Eşleştirdiğiniz telefondan Aria'ya yaz, müzik, ses ve oyun modunu uzaktan yönet." Style="{StaticResource Dim}" TextWrapping="Wrap" Margin="0,2,60,0"/>
+                                        </StackPanel>
+                                        <CheckBox x:Name="RemoteCheck" Style="{StaticResource Switch}" HorizontalAlignment="Right" VerticalAlignment="Center" Checked="OnRemoteToggle" Unchecked="OnRemoteToggle"/>
+                                    </Grid>
+                                </Border>
+                                <Border Style="{StaticResource Card}" Padding="16,12" Margin="0,0,0,10">
+                                    <Grid>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="Ekranı Görüntülemeye İzin Ver" FontSize="15" FontWeight="SemiBold"/>
+                                            <TextBlock Text="Telefon bilgisayar ekranını canlı görebilir. İlk bağlantıda onay sorulur ve üstte &quot;Telefon bağlı&quot; uyarısı çıkar." Style="{StaticResource Dim}" TextWrapping="Wrap" Margin="0,2,60,0"/>
+                                        </StackPanel>
+                                        <CheckBox x:Name="RemoteScreenCheck" Style="{StaticResource Switch}" HorizontalAlignment="Right" VerticalAlignment="Center" Checked="OnRemoteScreenToggle" Unchecked="OnRemoteScreenToggle"/>
+                                    </Grid>
+                                </Border>
+                                <Border Style="{StaticResource Card}" Padding="16,12" Margin="0,0,0,10">
+                                    <Grid>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="Fare ve Klavye Kontrolüne İzin Ver" FontSize="15" FontWeight="SemiBold"/>
+                                            <TextBlock Text="Telefon fare, tıklama, kaydırma ve klavye gönderebilir. Ctrl+Alt+K ile anında kesilir." Style="{StaticResource Dim}" TextWrapping="Wrap" Margin="0,2,60,0"/>
+                                        </StackPanel>
+                                        <CheckBox x:Name="RemoteControlCheck" Style="{StaticResource Switch}" HorizontalAlignment="Right" VerticalAlignment="Center" Checked="OnRemoteControlToggle" Unchecked="OnRemoteControlToggle"/>
+                                    </Grid>
+                                </Border>
+                                <Border Style="{StaticResource Card}">
+                                    <StackPanel>
+                                        <TextBlock Text="Bağlı cihazlar" Style="{StaticResource CardTitle}" Margin="0,0,0,6"/>
+                                        <StackPanel x:Name="DeviceList"/>
+                                    </StackPanel>
+                                </Border>
+                                <TextBlock Style="{StaticResource Dim}" TextWrapping="Wrap" Text="Canlı ekranı ve fare/klavye kontrolünü telefonunuzdaki sayfadan kullanırsınız. Her telefon ilk kullanımda bu bilgisayarda onay ister."/>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Grid>
+                </DockPanel>
+            </Border>
             <Border x:Name="PageServer" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" Style="{StaticResource PageBox}">
                 <local:ServerPage x:Name="ServerView"/>
             </Border>
@@ -728,7 +887,7 @@
                     <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
                         <TextBlock FontFamily="{StaticResource Icons}" Text="&#xE71D;" FontSize="30" Foreground="#8A3DFF" VerticalAlignment="Center" Margin="0,0,14,0"/>
                         <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="Eklentiler" FontSize="22" FontWeight="SemiBold"/>
+                            <TextBlock Text="Uygulama Yönetimi" FontSize="22" FontWeight="SemiBold"/>
                             <TextBlock Text="Aria'ya bağladığın uygulamalar. Oyun açılınca otomatik çalışıp oyun bitince kapanabilirler." Style="{StaticResource Dim}"/>
                         </StackPanel>
                     </StackPanel>
@@ -740,6 +899,7 @@
                     <Grid Grid.Row="2">
                         <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition x:Name="PickerCol" Width="0"/></Grid.ColumnDefinitions>
                         <ListBox x:Name="PluginList" Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                            <ListBox.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="2" VerticalAlignment="Top"/></ItemsPanelTemplate></ListBox.ItemsPanel>
                             <ListBox.ItemContainerStyle>
                                 <Style TargetType="ListBoxItem">
                                     <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
@@ -748,29 +908,33 @@
                             </ListBox.ItemContainerStyle>
                             <ListBox.ItemTemplate>
                                 <DataTemplate>
-                                    <Border Style="{StaticResource Card}" Padding="14,10" Margin="0,0,0,8">
-                                        <Grid>
-                                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                            <StackPanel>
-                                                <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="SemiBold"/>
-                                                <TextBlock Text="{Binding Path}" Style="{StaticResource Dim}" FontSize="11" TextTrimming="CharacterEllipsis" MaxWidth="420" HorizontalAlignment="Left"/>
-                                                <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                                                    <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding AutoStart, Mode=TwoWay}" Click="OnPluginFlag" Margin="0,0,8,0"/>
-                                                    <TextBlock Text="Oyun açılınca başlat" Style="{StaticResource Dim}" VerticalAlignment="Center" Margin="0,0,18,0"/>
-                                                    <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding CloseOnEnd, Mode=TwoWay}" Click="OnPluginFlag" Margin="0,0,8,0"/>
-                                                    <TextBlock Text="Oyun bitince kapat" Style="{StaticResource Dim}" VerticalAlignment="Center"/>
+                                    <Border Style="{StaticResource Card}" Margin="0,0,10,10">
+                                        <StackPanel>
+                                            <DockPanel>
+                                                <Border DockPanel.Dock="Left" Width="42" Height="42" CornerRadius="12" Background="{StaticResource Accent}" Margin="0,0,12,0">
+                                                    <TextBlock FontFamily="{StaticResource Icons}" Text="&#xE71D;" FontSize="19" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                </Border>
+                                                <StackPanel VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                                    <TextBlock Text="{Binding Path}" Style="{StaticResource Dim}" FontSize="11" TextTrimming="CharacterEllipsis" ToolTip="{Binding Path}"/>
                                                 </StackPanel>
-                                                <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                                                    <TextBlock Text="Sesle şöyle de söylerim:" Style="{StaticResource Dim}" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                                                    <TextBox Text="{Binding Aliases, Mode=TwoWay}" Width="260" Height="26" Padding="6,0" VerticalContentAlignment="Center" Background="#1F0A30" Foreground="#F3EAFF" BorderBrush="#33904ADF" CaretBrush="#6A5FFF" LostFocus="OnPluginFlag"/>
-                                                </StackPanel>
-                                            </StackPanel>
-                                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="12,0,0,0">
-                                                <Button Content="Başlat" Style="{StaticResource Pill}" Height="30" Margin="0,0,0,6" Tag="{Binding Id}" Click="OnPluginStart"/>
-                                                <Button Content="Kapat" Style="{StaticResource Pill}" Height="30" Margin="0,0,0,6" Tag="{Binding Id}" Click="OnPluginStop"/>
-                                                <Button Content="Kaldır" Style="{StaticResource Pill}" Height="30" Tag="{Binding Id}" Click="OnPluginRemove"/>
-                                            </StackPanel>
-                                        </Grid>
+                                            </DockPanel>
+                                            <WrapPanel Margin="0,10,0,6">
+                                                <Button Content="Başlat" Style="{StaticResource Pill}" Height="34" Margin="0,0,8,0" Tag="{Binding Id}" Click="OnPluginStart"/>
+                                                <Button Content="Durdur" Style="{StaticResource Chip}" Tag="{Binding Id}" Click="OnPluginStop"/>
+                                                <Button Content="Kaldır" Style="{StaticResource Chip}" Tag="{Binding Id}" Click="OnPluginRemove"/>
+                                            </WrapPanel>
+                                            <DockPanel Margin="0,6">
+                                                <CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding AutoStart, Mode=TwoWay}" Click="OnPluginFlag"/>
+                                                <TextBlock Text="Oyun açılınca başlat" Style="{StaticResource Dim}" VerticalAlignment="Center"/>
+                                            </DockPanel>
+                                            <DockPanel Margin="0,2,0,8">
+                                                <CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding CloseOnEnd, Mode=TwoWay}" Click="OnPluginFlag"/>
+                                                <TextBlock Text="Oyun bitince kapat" Style="{StaticResource Dim}" VerticalAlignment="Center"/>
+                                            </DockPanel>
+                                            <TextBlock Text="Sesle şöyle de söylerim:" Style="{StaticResource Dim}" Margin="0,0,0,3"/>
+                                            <TextBox Text="{Binding Aliases, Mode=TwoWay}" Background="#40200A45" Foreground="#F3EAFF" BorderBrush="#669A3DFF" Padding="8,5" CaretBrush="#C084FC" LostFocus="OnPluginFlag"/>
+                                        </StackPanel>
                                     </Border>
                                 </DataTemplate>
                             </ListBox.ItemTemplate>
@@ -792,14 +956,14 @@
                     <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
                         <TextBlock FontFamily="{StaticResource Icons}" Text="&#xE770;" FontSize="30" Foreground="#8A3DFF" VerticalAlignment="Center" Margin="0,0,14,0"/>
                         <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="Sistem" FontSize="22" FontWeight="SemiBold"/>
+                            <TextBlock Text="Sistem Bilgileri" FontSize="22" FontWeight="SemiBold"/>
                             <TextBlock Text="Bilgisayarının canlı durumu" Style="{StaticResource Dim}"/>
                         </StackPanel>
                     </StackPanel>
                     <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,12">
-                        <RadioButton x:Name="TabSysOlcum" Style="{StaticResource Tab}" GroupName="systabs" Content="Ölçüm" Tag="Olcum" Checked="OnSysTabChanged"/>
+                        <RadioButton x:Name="TabSysOlcum" Style="{StaticResource Tab}" GroupName="systabs" Content="Canlı İzleme" Tag="Olcum" Checked="OnSysTabChanged"/>
                         <RadioButton x:Name="TabSysKasa" Style="{StaticResource Tab}" GroupName="systabs" Content="Kasa" Tag="Kasa" Checked="OnSysTabChanged"/>
-                        <RadioButton x:Name="TabSysRapor" Style="{StaticResource Tab}" GroupName="systabs" Content="Rapor" Tag="Rapor" Checked="OnSysTabChanged"/>
+                        <RadioButton x:Name="TabSysRapor" Style="{StaticResource Tab}" GroupName="systabs" Content="Donanım ve Ağ" Tag="Rapor" Checked="OnSysTabChanged"/>
                     </StackPanel>
                     <Grid Grid.Row="2">
                         <Grid x:Name="SysOlcum">
@@ -1006,15 +1170,21 @@
 
             <Border x:Name="PageAssistant" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" Style="{StaticResource PageBox}">
                 <Grid>
-                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-                    <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
-                    <TextBlock FontFamily="{StaticResource Icons}" Text="&#xE77B;" FontSize="30" Foreground="#8A3DFF" VerticalAlignment="Center" Margin="0,0,14,0"/>
-                    <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="Asistan" FontSize="22" FontWeight="SemiBold"/>
-                        <TextBlock Text="Konuşma geçmişin. Alttan yazabilir ya da mikrofona basabilirsin." Style="{StaticResource Dim}"/>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="14"/><ColumnDefinition Width="270"/></Grid.ColumnDefinitions>
+                    <DockPanel>
+                        <Grid DockPanel.Dock="Top">
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                        <Border Width="46" Height="46" CornerRadius="14" Background="{StaticResource Accent}" Margin="0,0,14,0">
+                            <TextBlock FontFamily="{StaticResource Icons}" Text="&#xE8BD;" FontSize="21" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="Yapay Zekâ Asistanı" FontSize="23" FontWeight="SemiBold"/>
+                            <TextBlock Text="Konuşma geçmişiniz. Alttan yazın ya da mikrofona basın." Style="{StaticResource Dim}"/>
+                        </StackPanel>
                     </StackPanel>
-                </StackPanel>
-                    <ListBox x:Name="ChatList" Grid.Row="1" Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        </Grid>
+                        <Border Style="{StaticResource Card}" Margin="0" Padding="12">
+                            <ListBox x:Name="ChatList" Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                         <ListBox.ItemContainerStyle>
                             <Style TargetType="ListBoxItem">
                                 <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
@@ -1027,17 +1197,45 @@
                             <DataTemplate>
                                 <Border x:Name="bub" Margin="0,5" Padding="14,10" CornerRadius="12" MaxWidth="640" HorizontalAlignment="Left"
                                         Background="#99160429" BorderBrush="#559A3DFF" BorderThickness="1">
-                                    <TextBlock Text="{Binding Text}" TextWrapping="Wrap" Foreground="#EEE3FF" FontSize="14.5"/>
+                                    <StackPanel>
+                                            <TextBlock x:Name="who" Text="ARIA" FontSize="11" FontWeight="SemiBold" Foreground="#C084FC" Margin="0,0,0,3"/>
+                                            <TextBlock Text="{Binding Text}" TextWrapping="Wrap" Foreground="#EEE3FF" FontSize="14.5"/>
+                                        </StackPanel>
                                 </Border>
                                 <DataTemplate.Triggers>
                                     <DataTrigger Binding="{Binding Role}" Value="user">
                                         <Setter TargetName="bub" Property="HorizontalAlignment" Value="Right"/>
+                                        <Setter TargetName="who" Property="Text" Value="SEN"/>
+                                        <Setter TargetName="who" Property="HorizontalAlignment" Value="Right"/>
                                         <Setter TargetName="bub" Property="Background" Value="#55952BFF"/>
                                     </DataTrigger>
                                 </DataTemplate.Triggers>
                             </DataTemplate>
                         </ListBox.ItemTemplate>
                     </ListBox>
+                        </Border>
+                    </DockPanel>
+                    <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto">
+                        <StackPanel>
+                            <Border Style="{StaticResource Card}">
+                                <StackPanel>
+                                    <Grid Width="190" Height="190">
+                                        <local:VoiceOrb x:Name="Orb"/>
+                                        <Image Source="Assets/logo_big.png" Width="100" Height="100"/>
+                                    </Grid>
+                                    <TextBlock x:Name="OrbState" Text="Hazır" HorizontalAlignment="Center" Foreground="#C9A6F5" Margin="0,6,0,10" TextWrapping="Wrap" TextAlignment="Center"/>
+                                    <Button Style="{StaticResource Pill}" Content="Mikrofonla konuş" Click="OnMic"/>
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource Card}">
+                                <StackPanel>
+                                    <TextBlock Text="Hızlı sorular" Style="{StaticResource CardTitle}" Margin="0,0,0,8"/>
+                                    <WrapPanel><Button Style="{StaticResource Chip}" Content="Sistem bilgilerini göster" Click="OnChip"/><Button Style="{StaticResource Chip}" Content="Masaüstünde ne var?" Click="OnChip"/><Button Style="{StaticResource Chip}" Content="Bugün hava nasıl?" Click="OnChip"/></WrapPanel>
+                                </StackPanel>
+                            </Border>
+                            <Button Style="{StaticResource Chip}" Content="Sohbet geçmişini sil" Click="OnClearHistory"/>
+                        </StackPanel>
+                    </ScrollViewer>
                 </Grid>
             </Border>
 
@@ -1051,7 +1249,7 @@
                         <TextBlock Text="Aria'yı dilediğin gibi özelleştir." Style="{StaticResource Dim}"/>
                     </StackPanel>
                 </StackPanel>
-                    <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,12">
+                    <StackPanel Grid.Row="1" Grid.RowSpan="2" Width="170" HorizontalAlignment="Left">
                         <RadioButton x:Name="TabBtnGenel" Style="{StaticResource Tab}" GroupName="tabs" Content="Genel" Tag="Genel" Checked="OnTabChanged"/>
                         <RadioButton x:Name="TabBtnSes" Style="{StaticResource Tab}" GroupName="tabs" Content="Ses" Tag="Ses" Checked="OnTabChanged"/>
                         <RadioButton x:Name="TabBtnMik" Style="{StaticResource Tab}" GroupName="tabs" Content="Mikrofon" Tag="Mikrofon" Checked="OnTabChanged"/>
@@ -1060,7 +1258,7 @@
                         <RadioButton x:Name="TabBtnGiz" Style="{StaticResource Tab}" GroupName="tabs" Content="Gizlilik" Tag="Gizlilik" Checked="OnTabChanged"/>
                         <RadioButton x:Name="TabBtnTel" Style="{StaticResource Tab}" GroupName="tabs" Content="Telefon" Tag="Telefon" Checked="OnTabChanged"/>
                     </StackPanel>
-                    <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
+                    <ScrollViewer Grid.Row="1" Grid.RowSpan="2" Margin="186,0,0,0" VerticalScrollBarVisibility="Auto">
                         <Grid Margin="0,0,10,0">
                             <StackPanel x:Name="TabGenel">
                                 <Border Style="{StaticResource Card}" Padding="16,12" Margin="0,0,0,10">
@@ -1277,42 +1475,11 @@
                             </StackPanel>
 
                             <StackPanel x:Name="TabTelefon" Visibility="Collapsed">
-                                <Border Style="{StaticResource Card}" Padding="16,12" Margin="0,0,0,10">
-                                    <Grid>
-                                        <StackPanel VerticalAlignment="Center">
-                                            <TextBlock Text="Telefondan Kontrol" FontSize="15" FontWeight="SemiBold"/>
-                                            <TextBlock Text="Aynı Wi-Fi'deki telefonundan Aria'ya yaz, müzik, ses ve oyun modunu uzaktan yönet." Style="{StaticResource Dim}" TextWrapping="Wrap" Margin="0,2,60,0"/>
-                                        </StackPanel>
-                                        <CheckBox x:Name="RemoteCheck" Style="{StaticResource Switch}" HorizontalAlignment="Right" VerticalAlignment="Center" Checked="OnRemoteToggle" Unchecked="OnRemoteToggle"/>
-                                    </Grid>
-                                </Border>
-                                <Border Style="{StaticResource Card}" Padding="16,12" Margin="0,0,0,10">
-                                    <Grid>
-                                        <StackPanel VerticalAlignment="Center">
-                                            <TextBlock Text="Ekranı Görüntülemeye İzin Ver" FontSize="15" FontWeight="SemiBold"/>
-                                            <TextBlock Text="Telefon bilgisayar ekranını canlı görebilir. İlk bağlantıda onay sorulur ve üstte &quot;Telefon bağlı&quot; uyarısı çıkar." Style="{StaticResource Dim}" TextWrapping="Wrap" Margin="0,2,60,0"/>
-                                        </StackPanel>
-                                        <CheckBox x:Name="RemoteScreenCheck" Style="{StaticResource Switch}" HorizontalAlignment="Right" VerticalAlignment="Center" Checked="OnRemoteScreenToggle" Unchecked="OnRemoteScreenToggle"/>
-                                    </Grid>
-                                </Border>
-                                <Border Style="{StaticResource Card}" Padding="16,12" Margin="0,0,0,10">
-                                    <Grid>
-                                        <StackPanel VerticalAlignment="Center">
-                                            <TextBlock Text="Fare ve Klavye Kontrolüne İzin Ver" FontSize="15" FontWeight="SemiBold"/>
-                                            <TextBlock Text="Telefon fare, tıklama, kaydırma ve klavye gönderebilir. Ctrl+Alt+K ile anında kesilir." Style="{StaticResource Dim}" TextWrapping="Wrap" Margin="0,2,60,0"/>
-                                        </StackPanel>
-                                        <CheckBox x:Name="RemoteControlCheck" Style="{StaticResource Switch}" HorizontalAlignment="Right" VerticalAlignment="Center" Checked="OnRemoteControlToggle" Unchecked="OnRemoteControlToggle"/>
-                                    </Grid>
-                                </Border>
-                                <Border Style="{StaticResource Card}" Padding="16,12" Margin="0,0,0,10">
+                                <Border Style="{StaticResource Card}">
                                     <StackPanel>
-                                        <TextBlock Text="Bağlanmak için QR kodu telefonunun kamerasıyla okut" FontSize="15" FontWeight="SemiBold"/>
-                                        <Image x:Name="QrImage" Width="230" Height="230" HorizontalAlignment="Left" Margin="0,12,0,0" Visibility="Collapsed" RenderOptions.BitmapScalingMode="NearestNeighbor"/>
-                                        <TextBlock x:Name="RemoteUrlText" Style="{StaticResource Dim}" TextWrapping="Wrap" FontSize="11" Margin="0,8,0,0"/>
-                                        <TextBlock x:Name="RemoteStatus" Style="{StaticResource Dim}" Margin="0,6,0,0"/>
-                                        <Button Content="Eşleşmiş telefonlar" Style="{StaticResource Pill}" Height="32" Margin="0,10,0,0" HorizontalAlignment="Left" Click="OnRemoteDevices"/>
-                                        <Button Content="Tüm telefonları kaldır" Style="{StaticResource Pill}" Height="32" Margin="0,8,0,0" HorizontalAlignment="Left" Click="OnRemoteNewKey"/>
-                                        <TextBlock Text="Telefon ve bilgisayar aynı Wi-Fi ağında olmalı. Yeni anahtar üretirsen eski QR kodlar çalışmaz. Dosya silme, uygulama kapatma, yazma ve pano okuma gibi riskli işlemler telefondan yapılamaz." Style="{StaticResource Dim}" TextWrapping="Wrap" FontSize="11.5" Margin="0,10,0,0"/>
+                                        <TextBlock Text="Telefon ayarları" Style="{StaticResource CardTitle}"/>
+                                        <TextBlock Text="QR ile eşleştirme, cihazlar ve izinler Telefon Bağlantısı sayfasında." Style="{StaticResource Dim}" Margin="0,4,0,10" TextWrapping="Wrap"/>
+                                        <Button Content="Telefon Bağlantısı sayfasını aç" Style="{StaticResource Pill}" HorizontalAlignment="Left" Click="OnNavPhone"/>
                                     </StackPanel>
                                 </Border>
                             </StackPanel>
@@ -1345,46 +1512,48 @@
             </Border>
 
             <Border x:Name="PageAbout" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" Style="{StaticResource PageBox}">
-                <Grid>
-                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-                    <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
-                    <TextBlock FontFamily="{StaticResource Icons}" Text="&#xE946;" FontSize="30" Foreground="#8A3DFF" VerticalAlignment="Center" Margin="0,0,14,0"/>
-                    <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="Hakkında" FontSize="22" FontWeight="SemiBold"/>
-                        <TextBlock Text="ARIA hakkında detaylı bilgiler" Style="{StaticResource Dim}"/>
-                    </StackPanel>
-                </StackPanel>
-                    <Grid Grid.Row="1">
-                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="360"/></Grid.ColumnDefinitions>
-                        <Border Style="{StaticResource Card}" Margin="0,0,14,0">
-                            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-                                <Image Source="Assets/logo_big.png" Width="190" Height="190"/>
-                                <TextBlock Text="A R I A" FontSize="34" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,6,0,0"/>
-                                <TextBlock Text="A I   A S S I S T A N T" Style="{StaticResource Dim}" HorizontalAlignment="Center"/>
-                                <TextBlock Text="Daha zeki. Daha güçlü. Daima seninle." Foreground="#E2C9FF" HorizontalAlignment="Center" Margin="0,14,0,0"/>
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel MaxWidth="820">
+                        <Border Style="{StaticResource Card}" Padding="24">
+                            <StackPanel>
+                                <Image Source="Assets/logo_big.png" Width="140" Height="140"/>
+                                <TextBlock Text="A R I A" FontSize="34" FontWeight="Bold" HorizontalAlignment="Center"/>
+                                <TextBlock Text="Gelişmiş Yapay Zekâ Asistanı" Foreground="#E2C9FF" HorizontalAlignment="Center"/>
                             </StackPanel>
                         </Border>
-                        <StackPanel Grid.Column="1">
-                            <Border Style="{StaticResource Card}" Padding="16,12">
+                        <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                            <Border Style="{StaticResource Card}">
                                 <StackPanel>
-                                    <TextBlock Text="Geliştirici" Style="{StaticResource Dim}"/>
-                                    <TextBlock x:Name="DevText" FontSize="16" FontWeight="SemiBold" Margin="0,2,0,10"/>
                                     <TextBlock Text="Sürüm" Style="{StaticResource Dim}"/>
-                                    <TextBlock x:Name="VersionText" FontSize="16" FontWeight="SemiBold" Margin="0,2,0,10"/>
-                                    <TextBlock Text="Lisans" Style="{StaticResource Dim}"/>
-                                    <TextBlock Text="Özel Lisans" FontSize="16" FontWeight="SemiBold" Margin="0,2,0,0"/>
+<TextBlock x:Name="VersionText" FontSize="18" FontWeight="SemiBold" Margin="0,2,0,10"/>
+
+                                    <TextBlock Text="Geliştirici" Style="{StaticResource Dim}"/>
+<TextBlock x:Name="DevText" FontSize="15" Margin="0,2,0,10"/>
+
+                                    <TextBlock Text="Uygulama" Style="{StaticResource Dim}"/>
+<TextBlock Text="Windows x64 • .NET 8 • WPF" Margin="0,2,0,0"/>
+
                                 </StackPanel>
                             </Border>
-                            <Border Style="{StaticResource Card}" Padding="16,12">
-                                <StackPanel>
-                                    <TextBlock Text="Güncelleme Durumu" FontSize="15" FontWeight="SemiBold"/>
-                                    <TextBlock x:Name="UpdateText" Style="{StaticResource Dim}" TextWrapping="Wrap" Margin="0,6,0,10"/>
-                                    <Button x:Name="UpdateBtn" Content="Güncellemeyi denetle" Style="{StaticResource Pill}" Height="36" HorizontalAlignment="Left" Click="OnUpdate"/>
-                                </StackPanel>
-                            </Border>
-                        </StackPanel>
-                    </Grid>
-                </Grid>
+                            <StackPanel Grid.Column="2">
+                                <Border Style="{StaticResource Card}">
+                                    <StackPanel>
+                                        <TextBlock Text="Güncellemeler" Style="{StaticResource CardTitle}"/>
+                                        <TextBlock x:Name="UpdateText" Style="{StaticResource Dim}" TextWrapping="Wrap" Margin="0,6,0,10"/>
+                                        <Button x:Name="UpdateBtn" Content="Güncellemeyi denetle" Style="{StaticResource Pill}" HorizontalAlignment="Left" Click="OnUpdate"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource Card}">
+                                    <StackPanel>
+                                        <TextBlock Text="Lisans durumu" Style="{StaticResource CardTitle}"/>
+                                        <TextBlock Text="Özel kullanım. Lisans anahtarı ya da süre denetimi yoktur; erişim Discord hesabıyla belirlenir." Style="{StaticResource Dim}" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </ScrollViewer>
             </Border>
 
             <!-- Alt çubuk -->

@@ -25,6 +25,17 @@ public static class ServerProcess
     public static void SaveSecrets(Secrets s) => s.Save(SecretsFile, Protect);
     public static BackendClient Client() => new(AriaIds.Port, ServerHost.DefaultDir);
 
+    /// <summary>Discord'dan gelen sorular: araçsız, hafızasız tek seferlik yapay zekâ isteği.</summary>
+    static async Task<string> AnswerAsync(string prompt)
+    {
+        var key = ConfigStore.LoadKey();
+        if (key is null) return "Yapay zekâ anahtarı henüz ayarlanmamış.";
+        var gemini = new GeminiClient(key);
+        // Model seçilmeden istek gönderilemez: uygulamadaki seçim, yoksa hesabın varsayılanı.
+        gemini.Model = GeminiClient.PickDefault(await gemini.ListModelsAsync(), ConfigStore.LoadModel());
+        return await gemini.SimpleAsync(prompt);
+    }
+
     /// <summary>Penceresiz sunucu modu. Arayüz kapansa da bu süreç çalışmayı sürdürür.</summary>
     public static void Run(Application app)
     {
@@ -32,6 +43,7 @@ public static class ServerProcess
         {
             Directory.CreateDirectory(ServerHost.DefaultDir);
             var host = new ServerHost(ServerHost.DefaultDir, LoadSecrets);
+            host.Community.Answer = AnswerAsync;
             host.Start();
             host.Stopped.ContinueWith(_ => app.Dispatcher.Invoke(app.Shutdown));
         }

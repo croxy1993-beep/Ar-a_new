@@ -27,7 +27,11 @@ public sealed record Member(string Id, string Name, string[] Roles, string? Time
 }
 
 public sealed record Role(string Id, string Name, int Position, int Color, bool Managed);
-public sealed record Guild(string Id, string Name, string OwnerId, Role[] Roles);
+public sealed record Guild(string Id, string Name, string OwnerId, Role[] Roles)
+{
+    public int Members { get; init; }
+    public int Online { get; init; }
+}
 
 public sealed class DiscordApi
 {
@@ -91,11 +95,15 @@ public sealed class DiscordApi
 
     public async Task<Guild> GuildAsync()
     {
-        var g = await SendAsync(HttpMethod.Get, $"/guilds/{AriaIds.GuildId}");
+        var g = await SendAsync(HttpMethod.Get, $"/guilds/{AriaIds.GuildId}?with_counts=true");
         return new Guild(AriaIds.GuildId, Str(g, "name"), Str(g, "owner_id"), g.GetProperty("roles").EnumerateArray()
             .Select(r => new Role(r.GetProperty("id").GetString()!, Str(r, "name"), r.GetProperty("position").GetInt32(),
                 r.TryGetProperty("color", out var c) ? c.GetInt32() : 0, r.TryGetProperty("managed", out var mg) && mg.GetBoolean()))
-            .ToArray());
+            .ToArray())
+        {
+            Members = g.TryGetProperty("approximate_member_count", out var mc) ? mc.GetInt32() : 0,
+            Online = g.TryGetProperty("approximate_presence_count", out var pc) ? pc.GetInt32() : 0
+        };
     }
 
     public async Task<List<Member>> MembersAsync()
@@ -130,7 +138,7 @@ public sealed class DiscordApi
 /// <summary>Discord Gateway bağlantısı: kalp atışı, kaldığı yerden devam ve yeniden bağlanma.</summary>
 public sealed class Gateway
 {
-    const int Intents = 1 | 2 | 4; // GUILDS, GUILD_MEMBERS (portalda açılmalı), GUILD_MODERATION
+    const int Intents = 1 | 2 | 4 | 512; // GUILDS, GUILD_MEMBERS (portalda açılmalı), GUILD_MODERATION, GUILD_MESSAGES (yalnızca botu etiketleyen mesajların içeriği gelir)
     readonly Func<Secrets> _secrets;
     readonly DiscordApi _api;
     readonly Action<string> _log;

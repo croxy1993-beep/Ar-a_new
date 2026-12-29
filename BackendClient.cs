@@ -17,6 +17,8 @@ public sealed record AccountInfo(string Id, string Name, bool Owner, string[] Ca
     public string Guild { get; init; } = "";
     public string Bot { get; init; } = "";
     public bool Member { get; init; }
+    public int Members { get; init; }
+    public int Online { get; init; }
     /// <summary>ok, not_member, no_access, blocked</summary>
     public string Stage { get; init; } = "ok";
 }
@@ -53,6 +55,8 @@ public sealed class BackendClient
 
     public static string Str(JsonElement e, string name)
         => e.ValueKind == JsonValueKind.Object && e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString()! : "";
+    public static int Num(JsonElement e, string name)
+        => e.ValueKind == JsonValueKind.Object && e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.Number ? v.GetInt32() : 0;
     public static bool Flag(JsonElement e, string name)
         => e.ValueKind == JsonValueKind.Object && e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.True;
     public static string[] Strings(JsonElement e, string name)
@@ -83,7 +87,7 @@ public sealed class BackendClient
         var account = new AccountInfo(Str(b, "id"), Str(b, "name"), Flag(b, "owner"), Strings(b, "caps"))
         {
             Display = Str(b, "display"), Avatar = Str(b, "avatar"), Role = Str(b, "role"), Guild = Str(b, "guild"),
-            Bot = Str(b, "bot"), Member = Flag(b, "member"), Stage = Str(b, "stage")
+            Bot = Str(b, "bot"), Member = Flag(b, "member"), Stage = Str(b, "stage"), Members = Num(b, "members"), Online = Num(b, "online")
         };
         return (code == 200 ? SessionState.Ok : SessionState.Denied, account, Str(b, "error"));
     }

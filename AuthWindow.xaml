@@ -22,17 +22,16 @@
             <!-- Ekran 1: giriş -->
             <Grid x:Name="LoginView" Grid.Row="1">
                 <Grid.ColumnDefinitions><ColumnDefinition Width="430"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                <Border Grid.Column="1">
-                    <Border.Background>
-                        <ImageBrush ImageSource="Assets/avatar.png" Stretch="UniformToFill" AlignmentX="Left" AlignmentY="Top"/>
-                    </Border.Background>
-                    <Border.OpacityMask>
-                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                            <GradientStop Color="#00000000" Offset="0"/>
-                            <GradientStop Color="#FF000000" Offset="0.35"/>
-                        </LinearGradientBrush>
-                    </Border.OpacityMask>
-                </Border>
+                <Grid Grid.Column="1">
+                    <Ellipse Width="360" Height="360">
+                        <Ellipse.Fill><RadialGradientBrush><GradientStop Color="#807C3AED" Offset="0"/><GradientStop Color="#00000000" Offset="1"/></RadialGradientBrush></Ellipse.Fill>
+                    </Ellipse>
+                    <StackPanel VerticalAlignment="Center">
+                        <Image Source="Assets/logo_big.png" Width="220" Height="220"/>
+                        <TextBlock Text="A R I A" FontSize="36" FontWeight="Bold" HorizontalAlignment="Center"/>
+                        <TextBlock Text="Daima seninle" Foreground="#C9A6F5" HorizontalAlignment="Center"/>
+                    </StackPanel>
+                </Grid>
                 <StackPanel VerticalAlignment="Center" Margin="56,0,40,20">
                     <Image x:Name="BrandImage" Height="90" Visibility="Collapsed" Margin="0,0,0,8"/>
                     <TextBlock Text="Discord" FontSize="40" FontWeight="Bold" HorizontalAlignment="Center"/>

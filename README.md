@@ -54,6 +54,13 @@ Giriş ekranında resmî Discord logosu isterseniz `Assets/discord-logo.png` ola
 Hepsi yalnızca iki ana yöneticiye açıktır. `block` ARIA erişimini kapatır; `ban` Discord'dan banlar.
 Bir yönetici diğerine bu botla işlem yapamaz; Discord'un kendi menüsünden yapılanı ise bot engelleyemez.
 
+## Ticket, soru sorma ve sesle yönetim
+- Discord'da bir kanala `/arya ticketpanel` yazın; üyeler Soru / Hata / İstek düğmeleriyle ticket açar.
+  İki yönetici ve `/arya destek` ile eklenenler etiketlenir.
+- Üyeler `@ARIA` yazıp soru sorabilir (kişi başı saatte 10). Yapay zekâ bu sırada bilgisayara erişemez.
+- ARIA uygulamasında "Ahmet'i 10 dakika sustur" diyebilirsiniz; uygulamadan önce ekranda onay ister.
+- Bu özellikler için botu **Sunucu Yönetimi > Bot Kontrolü > Botu sunucuya ekle** ile yeniden yetkilendirin.
+
 ## Telefon ve ev dışından bağlantı
 1. Bilgisayara ve telefona Tailscale (https://tailscale.com) kurup aynı hesapla girin. Port yönlendirmesi yapmayın.
 2. ARIA'da Ayarlar > Telefon'u açın, QR'ı okutun. QR tek kullanımlıktır ve 10 dakika geçerlidir.

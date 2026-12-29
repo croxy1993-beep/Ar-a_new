@@ -1,6 +1,7 @@
-# Aria 1.3.0
+# Aria 1.5.0
 
-- Ayrı ekranlar: Discord girişi, sunucuya katılma, erişim izni bekleme ve ana ekran.
-- Sağ üstte Discord profiliniz: fotoğraf, ad, sunucudaki rol, bağlantı durumu, çıkış.
-- Küçük sunucu paneli yerine uygulama içinde Sunucu Yönetimi sayfası (yalnızca yöneticiler).
-- Erişim izni verilen üyeler yalnızca izinli özellikleri kullanabilir.
+- Bütün sayfalar yeni siyah-mor cam tasarımla yenilendi; sayfa ve düğme animasyonları eklendi.
+- Telefon Bağlantısı ayrı sayfa oldu; bağlı cihazlar sayfanın içinde.
+- Sunucu Yönetimi: yan menü ve gerçek üye, çevrimiçi ve ticket sayıları.
+- Asistan sayfasında gerçek ses seviyesine bağlı halkalar.
+- Anime karakteri ve yıldız efekti kaldırıldı.

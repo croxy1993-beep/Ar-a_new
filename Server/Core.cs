@@ -51,6 +51,8 @@ public sealed record Block(string UserId, DateTime? Until, string Reason, string
 public sealed record Warning(string UserId, string Reason, string By, DateTime At);
 public sealed record Audit(DateTime At, string Actor, string Action, string Target, string Detail);
 public sealed record Session(string Hash, string UserId, string Name, DateTime Expires);
+public sealed record Ticket(int Number, string ChannelId, string UserId, string Kind, bool Open, DateTime At);
+public sealed record Helper(string Id, bool IsRole);
 
 public sealed class Data
 {
@@ -59,6 +61,9 @@ public sealed class Data
     public List<Warning> Warnings { get; set; } = new();
     public List<Audit> Audits { get; set; } = new();
     public List<Session> Sessions { get; set; } = new();
+    public List<Ticket> Tickets { get; set; } = new();
+    /// <summary>Ticket'larda etiketlenecek ek destekçiler (iki yönetici her zaman dahildir).</summary>
+    public List<Helper> Staff { get; set; } = new();
 }
 
 /// <summary>Tek dosyalık JSON veritabanı. Bozuk dosyanın üzerine asla yazılmaz.</summary>

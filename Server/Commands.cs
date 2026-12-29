@@ -15,6 +15,7 @@ public sealed class Commands
     readonly Database _db;
     readonly Access _access;
     public Func<string> Status = () => "";
+    public Func<string, Task>? Panel;
     /// <summary>Kullanıcının üyeliği/erişimi değişti: önbellek ve gerekirse oturumlar düşürülür.</summary>
     public Action<string, bool> Changed = (_, _) => { };
 
@@ -41,12 +42,16 @@ public sealed class Commands
                 options = new[]
                 {
                     Sub("status", "Bot ve sunucu durumu"),
+                    Sub("ticketpanel", "Bu kanala ticket açma düğmelerini koy"),
+                    Sub("destek", "Ticket'larda etiketlenecek destekçiler",
+                        Opt(3, "islem", "İşlem", true, new object[] { new { name = "ekle", value = "add" }, new { name = "çıkar", value = "remove" }, new { name = "listele", value = "list" } }),
+                        Opt(6, "kullanici", "Kullanıcı"), Opt(8, "rol", "Rol")),
                     Sub("user", "Kullanıcı bilgisi", user),
-                    Sub("permissions", "ARIA izinleri", user),
-                    Sub("grant", "ARIA izni ver", target),
-                    Sub("revoke", "ARIA iznini kaldır", Opt(3, "izin", "İzin", true, perms), Opt(6, "kullanici", "Kullanıcı"), Opt(8, "rol", "Rol")),
-                    Sub("block", "ARIA erişimini kapat (Discord'dan atmaz)", user, minutes, reason),
-                    Sub("unblock", "ARIA erişim kısıtlamasını kaldır", user),
+                    Sub("permissions", "Kişinin ARIA uygulamasındaki izinleri", user),
+                    Sub("grant", "ARIA uygulamasında izin ver (Discord rolü değildir)", target),
+                    Sub("revoke", "ARIA uygulamasındaki izni kaldır", Opt(3, "izin", "İzin", true, perms), Opt(6, "kullanici", "Kullanıcı"), Opt(8, "rol", "Rol")),
+                    Sub("block", "ARIA uygulamasını kullanamasın (sunucuda kalır)", user, minutes, reason),
+                    Sub("unblock", "ARIA uygulaması engelini kaldır", user),
                     Sub("role", "Discord rolü ekle/çıkar", user, Opt(8, "rol", "Rol", true),
                         Opt(3, "islem", "İşlem", true, new object[] { new { name = "ekle", value = "add" }, new { name = "çıkar", value = "remove" } })),
                     Sub("warn", "Uyarı ver", user, Opt(3, "neden", "Neden", true)),
@@ -87,6 +92,7 @@ public sealed class Commands
                 var args = new Dictionary<string, string>();
                 if (sub.TryGetProperty("options", out var os))
                     foreach (var o in os.EnumerateArray()) args[o.GetProperty("name").GetString()!] = o.GetProperty("value").ToString();
+                if (i.TryGetProperty("channel_id", out var ch)) args["_kanal"] = ch.GetString()!;
                 reply = await RunAsync(actor, sub.GetProperty("name").GetString()!, args);
             }
         }
@@ -122,6 +128,29 @@ public sealed class Commands
         {
             case "status":
                 return Status();
+            case "ticketpanel":
+            {
+                var channel = a.GetValueOrDefault("_kanal") ?? "";
+                if (channel.Length == 0 || Panel is null) return "Bu komutu ticket düğmelerinin duracağı kanalda yaz.";
+                await Panel(channel);
+                return "Ticket düğmeleri bu kanala eklendi.";
+            }
+            case "destek":
+            {
+                var op = a.GetValueOrDefault("islem");
+                if (op == "list")
+                {
+                    var list = _db.Read(d => d.Staff.Select(s => s.IsRole ? $"<@&{s.Id}>" : $"<@{s.Id}>").ToList());
+                    return "Her ticket'ta: iki yönetici" + (list.Count == 0 ? "." : " ve " + string.Join(", ", list));
+                }
+                if ((user.Length == 0) == (role.Length == 0)) return "Kullanıcı ya da rolden tam olarak birini seç.";
+                if (role == AriaIds.GuildId) return "@everyone destekçi yapılamaz.";
+                var helper = role.Length > 0 ? new Helper(role, true) : new Helper(user, false);
+                _db.Write(d => { d.Staff.RemoveAll(s => s == helper); if (op == "add") d.Staff.Add(helper); });
+                _db.Log(actor, "destek-" + op, helper.Id);
+                var name = helper.IsRole ? $"<@&{helper.Id}>" : $"<@{helper.Id}>";
+                return op == "add" ? $"{name} destek ekibine eklendi. Yeni ticket'larda etiketlenir ve görebilir." : $"{name} destek ekibinden çıkarıldı.";
+            }
             case "user":
             {
                 var m = await _api.MemberAsync(user);

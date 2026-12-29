@@ -16,7 +16,7 @@ namespace Aria;
 /// <summary>Sayfalar: Ana Sayfa, Asistan, Sistem, Ayarlar, Hakkında.</summary>
 public partial class MainWindow
 {
-    enum PageId { Home, Assistant, SystemInfo, Plugins, Settings, About, Server }
+    enum PageId { Home, Assistant, SystemInfo, Plugins, Settings, About, Server, Phone }
     PageId _page = PageId.Home;
     long _lastRx, _lastTx;
     DateTime _lastNet = DateTime.MinValue;
@@ -35,7 +35,7 @@ public partial class MainWindow
         var pages = new (Border page, PageId id)[]
         {
             (PageAssistant, PageId.Assistant), (PageSystem, PageId.SystemInfo),
-            (PagePlugins, PageId.Plugins), (PageSettings, PageId.Settings), (PageAbout, PageId.About), (PageServer, PageId.Server)
+            (PagePlugins, PageId.Plugins), (PageSettings, PageId.Settings), (PageAbout, PageId.About), (PageServer, PageId.Server), (PagePhone, PageId.Phone)
         };
         foreach (var (page, id) in pages)
         {
@@ -45,12 +45,15 @@ public partial class MainWindow
                 {
                     page.Visibility = Visibility.Visible;
                     page.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(240)));
+                    var slide = new TranslateTransform();
+                    page.RenderTransform = slide;
+                    slide.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(18, 0, TimeSpan.FromMilliseconds(260)) { EasingFunction = new CubicEase() });
                 }
             }
             else page.Visibility = Visibility.Collapsed;
         }
 
-        var navs = new[] { (NavHome, PageId.Home), (NavAssistant, PageId.Assistant), (NavSystem, PageId.SystemInfo), (NavPlugins, PageId.Plugins), (NavSettings, PageId.Settings), (NavAbout, PageId.About), (NavServer, PageId.Server) };
+        var navs = new[] { (NavHome, PageId.Home), (NavAssistant, PageId.Assistant), (NavSystem, PageId.SystemInfo), (NavPlugins, PageId.Plugins), (NavSettings, PageId.Settings), (NavAbout, PageId.About), (NavServer, PageId.Server), (NavPhone, PageId.Phone) };
         foreach (var (btn, id) in navs)
         {
             btn.Background = id == p ? Hex("#408A3DFF") : Brushes.Transparent;
@@ -59,7 +62,8 @@ public partial class MainWindow
 
         switch (p)
         {
-            case PageId.Assistant: RefreshChat(); break;
+            case PageId.Assistant: RefreshChat(); InitOrb(); break;
+            case PageId.Phone: RefreshRemoteUi(); RefreshDevices(); break;
             case PageId.Plugins: RefreshPlugins(); break;
             case PageId.SystemInfo:
                 LoadSysInfo();
@@ -419,11 +423,7 @@ public partial class MainWindow
         if (await VoiceTurnAsync()) await FollowUpsAsync();
     }
 
-    void OnNavPhone(object sender, RoutedEventArgs e)
-    {
-        ShowPage(PageId.Settings);
-        SelectTab("Telefon");
-    }
+    void OnNavPhone(object sender, RoutedEventArgs e) => ShowPage(PageId.Phone);
 
     void OnTile(object sender, RoutedEventArgs e)
     {
@@ -435,7 +435,7 @@ public partial class MainWindow
             case "tasks": ShowPage(PageId.Assistant); Input.Text = "Rutinlerimi listele"; Input.Focus(); break;
             case "voice": ShowPage(PageId.Settings); SelectTab("Mikrofon"); break;
             case "pc": ShowPage(PageId.SystemInfo); break;
-            case "phone": ShowPage(PageId.Settings); SelectTab("Telefon"); break;
+            case "phone": ShowPage(PageId.Phone); break;
         }
     }
 }

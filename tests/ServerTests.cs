@@ -49,8 +49,9 @@ sealed class FakeDiscord
         else if (path == "/gateway/bot") result = new { url = Ws };
         else if (path == "/oauth2/token") result = new { access_token = "gecici" };
         else if (path == "/users/@me") result = new { id = CodeUser, username = "kullanici" };
-        else if (parts is ["guilds", var gid] ) result = new { name = "Deneme Sunucusu", owner_id = Owner2, roles = new object[] { new { id = gid, name = "@everyone", position = 0 }, new { id = "777", name = "Ekip", position = 2 }, new { id = "888", name = "Alt Rol", position = 1 } } };
+        else if (parts is ["guilds", var gid] ) result = new { approximate_member_count = 6, approximate_presence_count = 4, name = "Deneme Sunucusu", owner_id = Owner2, roles = new object[] { new { id = gid, name = "@everyone", position = 0 }, new { id = "777", name = "Ekip", position = 2 }, new { id = "888", name = "Alt Rol", position = 1 } } };
         else if (parts is ["guilds", _, "members"]) result = Members.Select(x => new { user = new { id = x.Key, username = "u" + x.Key[..3] }, roles = x.Value }).ToArray();
+        else if (parts is ["guilds", _, "channels"] && c.Request.HttpMethod == "POST") result = new { id = "9000" + Calls.Count };
         else if (parts is ["guilds", _, "channels"]) result = new object[] { new { id = "42", type = 0, position = 0 } };
         else if (parts is ["channels", "42", "invites"]) result = new { code = "YENIDAVET" };
         else if (parts is ["guilds", _, "members", var uid] && c.Request.HttpMethod == "GET")
@@ -110,7 +111,7 @@ static class ServerTests
 
         // Gateway
         check("bot çevrimiçi oluyor", await Until(() => host.Gateway.State == "çevrimiçi"));
-        check("kimlik doğru niyetlerle gönderildi", fake.Received.Any(x => x.op == 2 && x.d.GetProperty("intents").GetInt32() == 7));
+        check("kimlik doğru niyetlerle gönderildi", fake.Received.Any(x => x.op == 2 && x.d.GetProperty("intents").GetInt32() == 519));
         check("/arya komutları sunucuya kaydedildi", await Until(() => fake.Calls.Any(x => x.method == "PUT" && x.path == $"/applications/{AriaIds.ClientId}/guilds/{AriaIds.GuildId}/commands")));
         check("kalp atışı gönderiliyor", await Until(() => fake.Received.Count(x => x.op == 1) >= 3));
         fake.Socket!.Abort();
@@ -143,6 +144,7 @@ static class ServerTests
         var na = await client.CheckAsync(noAccess);
         check("izinsiz üye giremiyor, yetki bekliyor", na.state == SessionState.Denied && na.account!.Stage == "no_access" && na.account.Member);
         check("profil gerçek rol ve sunucu adını taşıyor", na.account!.Role == "Ekip" && na.account.Guild == "Deneme Sunucusu" && na.account.Avatar.StartsWith("https://cdn.discordapp.com/"));
+        check("üye sayıları Discord'dan geliyor", na.account!.Members == 6 && na.account.Online == 4);
         check("yöneticinin rolü sunucudan geliyor", (await client.CheckAsync(owner)).account!.Role == "Rolsüz üye");
         check("erişimsiz oturum yönetim ucunu kullanamıyor", (await client.ManageAsync(noAccess, "members")).error.Contains("yalnızca ARIA yöneticilerine"));
         check("oturumsuz yönetim isteği reddediliyor", (await client.ManageAsync("uydurma", "members")).error.Length > 0);
@@ -245,6 +247,75 @@ static class ServerTests
         var inv = await client.ManageAsync(owner, "invite", post: true);
         check("davet oluşturma", BackendClient.Str(inv.body, "url") == "https://discord.gg/YENIDAVET");
         check("işlem geçmişi", (await client.ManageAsync(owner, "logs")).body.GetProperty("lines").GetArrayLength() > 5);
+
+        // Etiketleyip soru sorma
+        var prompts = new List<string>();
+        host.Community.Answer = p => { prompts.Add(p); return Task.FromResult("cevap @everyone"); };
+        int msg = 0;
+        async Task Say(string who, string content, bool mention = true, bool isBot = false)
+        {
+            await fake.Push("MESSAGE_CREATE", new { id = "m" + (++msg), guild_id = AriaIds.GuildId, channel_id = "55", content, author = new { id = who, bot = isBot },
+                mentions = mention ? new object[] { new { id = AriaIds.ClientId } } : new object[0] });
+            await Task.Delay(40);
+        }
+        int Replies() => fake.Calls.Count(x => x.method == "POST" && x.path == "/channels/55/messages");
+        await Say(FakeDiscord.Guest, "etiketsiz", mention: false);
+        await Say(FakeDiscord.Guest, $"<@{AriaIds.ClientId}> bot mesajı", isBot: true);
+        check("etiketsiz ve bot mesajlarına cevap yok", Replies() == 0 && prompts.Count == 0);
+        await Say(FakeDiscord.Guest, $"<@{AriaIds.ClientId}> dosyalarımı sil");
+        check("etiketlenince cevap veriyor", await Until(() => Replies() == 1) && prompts[0].EndsWith("Soru: dosyalarımı sil") && prompts[0].Contains("erişimin yok"));
+        check("cevap kimseyi etiketleyemiyor", fake.Calls.Last(x => x.path == "/channels/55/messages").body.Contains("\"parse\":[]"));
+        for (int k = 0; k < Community.PerUserPerHour + 2; k++) await Say(FakeDiscord.Guest, $"<@{AriaIds.ClientId}> soru {k}");
+        check("kişi başı saatlik soru sınırı", await Until(() => Replies() == Community.PerUserPerHour + 3) && prompts.Count == Community.PerUserPerHour);
+
+        // Ticket
+        await Slash(FakeDiscord.Owner1, "destek", ("islem", "add"), ("rol", "777"));
+        check("yönetici olmayan destek ekibi ekleyemiyor", (await Slash(FakeDiscord.Guest, "destek", ("islem", "add"), ("kullanici", FakeDiscord.Guest))).Contains("yalnızca ARIA"));
+        async Task Click(string who, int type, string custom, string channel = "55", object? components = null)
+        {
+            var token = "c" + (++n);
+            await fake.Push("INTERACTION_CREATE", new { id = "c" + n, token, type, guild_id = AriaIds.GuildId, channel_id = channel,
+                member = new { user = new { id = who }, roles = new string[0] }, data = new { custom_id = custom, components } });
+            await Until(() => fake.Calls.Any(x => x.path.Contains(token)), 3000);
+            await Task.Delay(150);
+        }
+        await Click(FakeDiscord.Guest, 3, "ticket:hata");
+        check("ticket düğmesi açıklama penceresi açıyor", fake.Calls.Last(x => x.path.Contains("/callback")).body.Contains("ticket_modal:hata"));
+        var form = new[] { new { type = 1, components = new[] { new { type = 4, custom_id = "metin", value = "uygulama kapanıyor" } } } };
+        await Click(FakeDiscord.Guest, 5, "ticket_modal:hata", components: form);
+        var createdCall = fake.Calls.First(x => x.method == "POST" && x.path.EndsWith("/channels") && x.body.Contains("ticket-0001-hata"));
+        check("ticket kanalı herkese kapalı açılıyor", createdCall.body.Contains($"\"id\":\"{AriaIds.GuildId}\",\"type\":0,\"deny\":\"1024\""));
+        var ticket = host.Db.Read(d => d.Tickets.Single());
+        check("açan, iki yönetici ve destek rolü görebiliyor", new[] { FakeDiscord.Guest, FakeDiscord.Owner1, FakeDiscord.Owner2, "777" }.All(x => createdCall.body.Contains(x)));
+        await Until(() => fake.Calls.Any(x => x.path == $"/channels/{ticket.ChannelId}/messages"));
+        var first = fake.Calls.First(x => x.path == $"/channels/{ticket.ChannelId}/messages").body;
+        check("iki yönetici ve destekçiler etiketleniyor", first.Contains(FakeDiscord.Owner1) && first.Contains(FakeDiscord.Owner2) && first.Contains("777") && first.Contains("uygulama kapan"));
+        await Click(FakeDiscord.Stranger, 3, "ticket_close", ticket.ChannelId);
+        check("yabancı ticket kapatamıyor", host.Db.Read(d => d.Tickets.Single().Open));
+        await Click(FakeDiscord.Guest, 3, "ticket_close", ticket.ChannelId);
+        check("açan kişi kapatabiliyor", await Until(() => !host.Db.Read(d => d.Tickets.Single().Open)) && Sent("DELETE", $"/channels/{ticket.ChannelId}/permissions/{FakeDiscord.Guest}"));
+        for (int k = 0; k < 3; k++) await Click(FakeDiscord.Guest, 5, "ticket_modal:soru", components: form);
+        check("kişi başı en fazla 2 açık ticket", host.Db.Read(d => d.Tickets.Count(t => t.Open)) == Community.OpenTicketsPerUser);
+        await Slash(FakeDiscord.Owner1, "ticketpanel");
+
+        // Sesli Discord yönetimi
+        var asked = new List<string>();
+        bool yes = false;
+        Task<bool> Ask(string q) { asked.Add(q); return Task.FromResult(yes); }
+        Task<string> Voice(string action, string who, string min = "", string why = "", string? token = null)
+            => DiscordAdmin.RunAsync(client, token ?? owner, Ask, action, who, min, why);
+        int Timeouts() => fake.Calls.Count(x => x.method == "PATCH" && x.path == $"{gp}/members/{FakeDiscord.Guest}");
+        var had = Timeouts();
+        check("onaylanmazsa uygulanmıyor", (await Voice("timeout", "u555", "10")).Contains("onaylamadı") && Timeouts() == had && asked.Last().Contains("10 dakika"));
+        yes = true;
+        await Voice("timeout", "U555", "10");
+        check("onaylanınca susturuyor", Timeouts() == had + 1);
+        check("belirsiz isimde soruyor", (await Voice("ban", "kisi-yok")).Contains("bulamadım") && (await Voice("kick", "u")).Contains("bulamadım"));
+        var before2 = asked.Count;
+        check("sesle de yönetici korunuyor", (await Voice("ban", "u996")).Contains("korumalı") && asked.Count == before2);
+        check("süre yoksa soruyor", (await Voice("timeout", "u555")).Contains("dakika"));
+        var (memberToken, _) = await Login(FakeDiscord.Guest);
+        check("yönetici olmayan sesle yönetemiyor", (await Voice("ban", "u996", token: memberToken)).Contains("yalnızca"));
 
         // Kalıcılık ve hata durumları
         var reopened = new Database(Path.Combine(dir, "aria-db.json"));

@@ -19,6 +19,7 @@ public sealed class ServerPage : UserControl
 
     readonly Dictionary<Tab, Button> _tabs = new();
     readonly ContentControl _body = new();
+    readonly WrapPanel _stats = new() { Margin = new Thickness(0, 4, 0, 6) };
     readonly TextBlock _status = Ui.Label("", 12.5, "#C9A6F5");
     Tab _tab;
     int _load; // eski yanıtlar yeni sekmenin üzerine yazmasın
@@ -27,18 +28,20 @@ public sealed class ServerPage : UserControl
     {
         var root = new DockPanel();
         var top = new StackPanel();
-        top.Children.Add(Ui.Label("Sunucu Yönetimi", 22, "#F7F2FF"));
-        var bar = new WrapPanel();
-        foreach (var (tab, title) in new[] { (Tab.Members, "Üyeler"), (Tab.Roles, "Rol İzinleri"), (Tab.Bot, "Bot Kontrolü"), (Tab.Invite, "Davet Bağlantıları"), (Tab.Log, "İşlem Geçmişi") })
+        top.Children.Add(Ui.Label("Sunucu Yönetimi", 23, "#F7F2FF"));
+        top.Children.Add(_stats);
+        top.Children.Add(_status);
+        DockPanel.SetDock(top, Dock.Top);
+        root.Children.Add(top);
+        var bar = new StackPanel { Width = 176, Margin = new Thickness(0, 0, 14, 0) };
+        DockPanel.SetDock(bar, Dock.Left);
+        foreach (var (tab, title) in new[] { (Tab.Members, "Üyeler"), (Tab.Roles, "Rollere ARIA İzni"), (Tab.Bot, "Bot Kontrolü"), (Tab.Invite, "Davet Bağlantıları"), (Tab.Log, "İşlem Geçmişi") })
         {
             var t = tab;
             _tabs[t] = Ui.Button(title, () => Open(t));
             bar.Children.Add(_tabs[t]);
         }
-        top.Children.Add(bar);
-        top.Children.Add(_status);
-        DockPanel.SetDock(top, Dock.Top);
-        root.Children.Add(top);
+        root.Children.Add(bar);
         root.Children.Add(_body);
         Content = root;
     }
@@ -48,7 +51,30 @@ public sealed class ServerPage : UserControl
         _tab = tab;
         foreach (var (t, b) in _tabs) b.Style = Ui.Style(t == tab ? "ABtn" : "AGhost");
         _status.Text = "";
+        _ = StatsAsync();
         _ = ShowAsync();
+    }
+
+    /// <summary>Üstteki özet kutuları: hepsi sunucudan gelen gerçek sayılar.</summary>
+    async Task StatsAsync()
+    {
+        var data = await Get("overview");
+        if (data is null) return;
+        var d = data.Value;
+        _stats.Children.Clear();
+        foreach (var (title, value) in new[]
+        {
+            ("Sunucu", S(d, "guild")), ("Üye", BackendClient.Num(d, "members").ToString("N0")), ("Çevrimiçi", BackendClient.Num(d, "online").ToString("N0")),
+            ("Açık ticket", BackendClient.Num(d, "tickets").ToString()), ("Discord botu", S(d, "bot"))
+        })
+        {
+            var box = new StackPanel { MinWidth = 96 };
+            box.Children.Add(Ui.Label(title, 11, "#B58FE8"));
+            box.Children.Add(Ui.Label(value, 16, "#F7F2FF"));
+            var card = Card(box);
+            card.Margin = new Thickness(0, 0, 10, 0);
+            _stats.Children.Add(card);
+        }
     }
 
     async Task<JsonElement?> Get(string path, object? body = null, bool post = false)
@@ -203,7 +229,8 @@ public sealed class ServerPage : UserControl
         head.Children.Add(who);
         page.Children.Add(Card(head));
 
-        var access = Section("ARIA erişimi");
+        var access = Section("1 · ARIA uygulaması erişimi");
+        access.Children.Add(Ui.Label("Bu kişi bilgisayardaki ARIA programını açabilir mi? Discord sunucusundaki üyeliğini ETKİLEMEZ.", 12, "#B58FE8"));
         access.Children.Add(Ui.Label(owner ? "Ana yönetici: her zaman açık ve korumalı." : F(d, "blocked") ? "Kısıtlı" : F(d, "access") ? "Açık" : "Kapalı"));
         if (!owner)
         {
@@ -214,7 +241,8 @@ public sealed class ServerPage : UserControl
         }
         page.Children.Add(Card(access));
 
-        var caps = Section("Özellik izinleri");
+        var caps = Section("2 · ARIA uygulamasında neleri kullanabilir");
+        caps.Children.Add(Ui.Label("İşaretlenen özellikler ARIA programının içinde açılır. Discord yetkisi vermez.", 12, "#B58FE8"));
         var capRow = new WrapPanel();
         foreach (var (key, title) in Caps.All)
         {
@@ -227,7 +255,8 @@ public sealed class ServerPage : UserControl
         if (!owner && !F(d, "access")) caps.Children.Add(Ui.Label("İzinler, ARIA erişimi açıldığında geçerli olur.", 12, "#B58FE8"));
         page.Children.Add(Card(caps));
 
-        var roles = Section("Discord rolleri");
+        var roles = Section("3 · Discord sunucu rolleri");
+        roles.Children.Add(Ui.Label("Bunlar Discord'daki rollerdir; işaretlemek rolü sunucuda gerçekten verir.", 12, "#B58FE8"));
         var roleRow = new WrapPanel();
         foreach (var r in Items(roleData.Value, "roles"))
         {
@@ -240,7 +269,8 @@ public sealed class ServerPage : UserControl
         roles.Children.Add(roleRow);
         page.Children.Add(Card(roles));
 
-        var mod = Section("Moderasyon");
+        var mod = Section("4 · Discord sunucusu cezaları");
+        mod.Children.Add(Ui.Label("Uyar: yalnızca kayda geçer.  Sustur: süre boyunca yazamaz/konuşamaz.  At: sunucudan çıkar, davetle geri gelebilir.  Banla: geri gelemez.", 12, "#B58FE8"));
         foreach (var w in BackendClient.Strings(d, "warnings")) mod.Children.Add(Ui.Label("• " + w, 12));
         if (owner) mod.Children.Add(Ui.Label("Ana yöneticilere moderasyon uygulanamaz."));
         else
@@ -268,6 +298,7 @@ public sealed class ServerPage : UserControl
         var data = await Get("roles");
         if (data is null) return null;
         var page = new StackPanel();
+        page.Children.Add(Ui.Label("Buradaki işaretler ARIA PROGRAMINDAKİ izinlerdir; Discord'daki rol yetkilerini değiştirmez.", 12.5));
         page.Children.Add(Ui.Label("Bir role verilen izin, o role sonradan eklenen herkes için de geçerli olur.", 12.5, "#FFD166"));
         foreach (var r in Items(data.Value, "roles"))
         {
@@ -310,9 +341,13 @@ public sealed class ServerPage : UserControl
         var row2 = new WrapPanel();
         row2.Children.Add(Ui.Button("Token ve Client Secret", () => new SetupWindow().Show()));
         row2.Children.Add(Ui.Button("Botu sunucuya ekle / izinleri yenile", () => Ui.Open(
-            $"https://discord.com/oauth2/authorize?client_id={AriaIds.ClientId}&scope=bot+applications.commands&permissions=1099780064263&guild_id={AriaIds.GuildId}")));
+            $"https://discord.com/oauth2/authorize?client_id={AriaIds.ClientId}&scope=bot+applications.commands&permissions=1099780131863&guild_id={AriaIds.GuildId}")));
         setup.Children.Add(row2);
         page.Children.Add(Card(setup));
+
+        var help = Section("Ticket ve soru sorma");
+        help.Children.Add(Ui.Label("Ticket düğmeleri için Discord'da istediğiniz kanala /arya ticketpanel yazın.\nEtiketlenecek ek kişiler: /arya destek.\nÜyeler @ARIA yazıp soru sorabilir (kişi başı saatte 10)."));
+        page.Children.Add(Card(help));
 
         var bans = Section("Banlılar");
         var list = Ui.Label("");

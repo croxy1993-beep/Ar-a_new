@@ -92,6 +92,9 @@ public sealed class SapiWakeService : IWake
 /// <summary>Mikrofondan bir cümle kaydeder; konuşma bitince (sessizlikte) durur.</summary>
 public static class MicRecorder
 {
+    /// <summary>Kayıt sırasındaki anlık mikrofon seviyesi (0-1).</summary>
+    public static double Level;
+
     public static async Task<byte[]?> RecordAsync(int maxSeconds = 12, int noSpeechMs = 5000)
     {
         var done = new TaskCompletionSource<bool>();
@@ -107,6 +110,7 @@ public static class MicRecorder
             int n = e.BytesRecorded / 2;
             for (int i = 0; i < n; i++) { short v = BitConverter.ToInt16(e.Buffer, i * 2); sum += (double)v * v; }
             double rms = n > 0 ? Math.Sqrt(sum / n) : 0;
+            Level = Math.Min(1, rms / 6000);
             pcm.Write(e.Buffer, 0, e.BytesRecorded);
             totalMs += 50;
             if (calib < 6) { floor = Math.Max(floor, rms); calib++; return; }
@@ -122,6 +126,7 @@ public static class MicRecorder
         wi.StartRecording();
         bool ok = await done.Task;
         wi.StopRecording();
+        Level = 0;
         return ok ? GeminiClient.PcmToWav(pcm.ToArray(), 16000) : null;
     }
 }

@@ -1,4 +1,4 @@
-# Test sonuçları (1.3.0)
+# Test sonuçları (1.5.0)
 
 ## Burada (Linux) yapılanlar
 - `dotnet run --project tests`: yerel taklit Discord ile sunucu, izin ve telefon testleri.

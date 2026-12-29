@@ -37,6 +37,8 @@ public sealed partial class ServerHost
     public Database Db => _db;
     public Commands Commands => _commands;
     public Gateway Gateway => _gateway;
+    public Community Community => _community;
+    readonly Community _community;
 
     sealed class Login { public string Poll = "", Error = "", Token = ""; public DateTime Expires; public bool Used; }
     readonly ConcurrentDictionary<string, Login> _logins = new();
@@ -52,6 +54,8 @@ public sealed partial class ServerHost
         _api = new DiscordApi(secrets, apiBase);
         _gateway = new Gateway(secrets, _api, Log);
         _commands = new Commands(_api, _db, _access) { Status = StatusText, Changed = Changed };
+        _community = new Community(_api, _db, Log);
+        _commands.Panel = _community.PostPanelAsync;
         _gateway.Dispatch = OnDiscordAsync;
     }
 
@@ -118,7 +122,14 @@ public sealed partial class ServerHost
                 Log("/arya komutları kaydedildi.");
                 break;
             case "INTERACTION_CREATE":
-                await _commands.HandleAsync(d);
+                if (d.GetProperty("type").GetInt32() == 2) await _commands.HandleAsync(d);
+                else await _community.InteractionAsync(d);
+                break;
+            case "MESSAGE_CREATE":
+                await _community.MessageAsync(d);
+                break;
+            case "CHANNEL_DELETE":
+                _community.Close(d.GetProperty("id").GetString()!);
                 break;
             case "GUILD_MEMBER_ADD":
             case "GUILD_MEMBER_UPDATE":

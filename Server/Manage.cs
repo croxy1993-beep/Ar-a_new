@@ -56,6 +56,8 @@ public sealed partial class ServerHost
             member = m != null,
             role = m is null ? "" : TopRole(g, m),
             guild = g?.Name ?? "",
+            members = g?.Members ?? 0,
+            online = g?.Online ?? 0,
             owner = v.Owner,
             caps = v.Caps,
             stage,
@@ -82,6 +84,13 @@ public sealed partial class ServerHost
                 case "GET /manage/roles": return (200, await RolesAsync());
                 case "GET /manage/logs": return (200, new { lines = await LogLinesAsync() });
                 case "GET /manage/status": return (200, new { text = StatusText(), bot = _gateway.State });
+                case "GET /manage/overview":
+                {
+                    var g = await CachedGuildAsync();
+                    var now = DateTime.UtcNow;
+                    return (200, new { guild = g?.Name ?? "", members = g?.Members ?? 0, online = g?.Online ?? 0, bot = _gateway.State,
+                        tickets = _db.Read(d => d.Tickets.Count(t => t.Open)), grants = _db.Read(d => d.Grants.Count(x => x.Cap == Caps.Access && (x.Until is null || x.Until > now))) });
+                }
                 case "POST /manage/bot":
                 {
                     using var doc = JsonDocument.Parse(body);

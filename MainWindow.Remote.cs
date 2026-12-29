@@ -56,7 +56,7 @@ public partial class MainWindow
         if (first)
         {
             _remote.Devices = new RemoteDevices(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Aria", "remote-devices.json"));
-            _remote.Devices.Changed += () => Dispatcher.InvokeAsync(RefreshRemoteUi);
+            _remote.Devices.Changed += () => Dispatcher.InvokeAsync(() => { RefreshRemoteUi(); RefreshDevices(); });
             // Süresi dolan QR ekranda kalmasın.
             var renew = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMinutes(1) };
             renew.Tick += (_, _) => { if (IsVisible && _remote.IsRunning && !_remote.Devices.CodeAlive) RefreshRemoteUi(); };
