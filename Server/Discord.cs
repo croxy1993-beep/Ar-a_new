@@ -138,7 +138,11 @@ public sealed class DiscordApi
 /// <summary>Discord Gateway bağlantısı: kalp atışı, kaldığı yerden devam ve yeniden bağlanma.</summary>
 public sealed class Gateway
 {
-    const int Intents = 1 | 2 | 4 | 512; // GUILDS, GUILD_MEMBERS (portalda açılmalı), GUILD_MODERATION, GUILD_MESSAGES (yalnızca botu etiketleyen mesajların içeriği gelir)
+    // GUILDS, GUILD_MEMBERS (portalda açılmalı), GUILD_MODERATION, GUILD_VOICE_STATES, GUILD_MESSAGES
+    const int Intents = 1 | 2 | 4 | 128 | 512;
+    const int ContentIntent = 1 << 15; // Message Content: noktalı komutlar için (portalda açılmalı)
+    /// <summary>Portalda Message Content kapalıysa false olur; bot yine bağlanır, noktalı komutlar çalışmaz.</summary>
+    public bool Content { get; private set; } = true;
     readonly Func<Secrets> _secrets;
     readonly DiscordApi _api;
     readonly Action<string> _log;
@@ -155,6 +159,7 @@ public sealed class Gateway
     {
         if (Running) return;
         _cts = new CancellationTokenSource();
+        Content = true; // ayar açılmış olabilir, yeniden dene
         _run = Task.Run(() => RunAsync(_cts.Token));
     }
 
@@ -216,7 +221,7 @@ public sealed class Gateway
                             op = 2,
                             d = new
                             {
-                                token = _secrets().BotToken, intents = Intents,
+                                token = _secrets().BotToken, intents = Content ? Intents | ContentIntent : Intents,
                                 properties = new { os = "windows", browser = "aria", device = "aria" },
                                 presence = new { status = "online", since = (long?)null, afk = false, activities = new[] { new { name = "ARIA sunucusu", type = 3 } } }
                             }
@@ -242,6 +247,13 @@ public sealed class Gateway
                 }
                 // Kimlik/izin hataları tekrar denemekle düzelmez.
                 var code = (int?)ws.CloseStatus;
+                if (code == 4014 && Content)
+                {
+                    Content = false;
+                    session = null; resumeUrl = null; seq = null;
+                    _log("Developer Portal'da Message Content Intent kapalı: noktalı komutlar (.help) devre dışı.");
+                    continue;
+                }
                 if (code is 4004 or 4010 or 4011 or 4012 or 4013 or 4014)
                 {
                     State = code == 4004 ? "hata: bot token geçersiz" : code == 4014 ? "hata: Developer Portal'da Server Members Intent kapalı" : "hata: Discord " + code;

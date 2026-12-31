@@ -35,10 +35,13 @@ public sealed partial class ServerHost
     public int Port { get; private set; }
     public Task Stopped => _quit.Task;
     public Database Db => _db;
+    public string DataDir => _dir;
     public Commands Commands => _commands;
     public Gateway Gateway => _gateway;
     public Community Community => _community;
     readonly Community _community;
+    readonly Profiles _profiles;
+    public Profiles Profiles => _profiles;
 
     sealed class Login { public string Poll = "", Error = "", Token = ""; public DateTime Expires; public bool Used; }
     readonly ConcurrentDictionary<string, Login> _logins = new();
@@ -56,6 +59,7 @@ public sealed partial class ServerHost
         _commands = new Commands(_api, _db, _access) { Status = StatusText, Changed = Changed };
         _community = new Community(_api, _db, Log);
         _commands.Panel = _community.PostPanelAsync;
+        _profiles = new Profiles(_api, _db);
         _gateway.Dispatch = OnDiscordAsync;
     }
 
@@ -101,7 +105,7 @@ public sealed partial class ServerHost
     string StatusText()
     {
         var up = DateTime.UtcNow - _started;
-        return $"Bot: {_gateway.State}\nARIA sunucusu: çalışıyor ({(int)up.TotalHours} sa {up.Minutes} dk)\n" +
+        return $"Bot: {_gateway.State}" + (_gateway.Content ? "" : "\n⚠ .help ve profil komutları kapalı: Developer Portal > Bot > Message Content Intent açın, sonra botu durdurup başlatın.") + "\nARIA sunucusu: çalışıyor ({(int)up.TotalHours} sa {up.Minutes} dk)\n" +
                $"Bilgisayar: {Environment.MachineName}\nAçık oturum: {_db.Read(d => d.Sessions.Count(s => s.Expires > DateTime.UtcNow))}";
     }
 
@@ -123,10 +127,17 @@ public sealed partial class ServerHost
                 break;
             case "INTERACTION_CREATE":
                 if (d.GetProperty("type").GetInt32() == 2) await _commands.HandleAsync(d);
+                else if (Profiles.Handles(d.GetProperty("data").GetProperty("custom_id").GetString() ?? "")) await _profiles.InteractionAsync(d);
                 else await _community.InteractionAsync(d);
                 break;
             case "MESSAGE_CREATE":
-                await _community.MessageAsync(d);
+                if (!await _profiles.MessageAsync(d)) await _community.MessageAsync(d);
+                break;
+            case "GUILD_CREATE":
+                _profiles.GuildReady(d);
+                break;
+            case "VOICE_STATE_UPDATE":
+                _profiles.Voice(d);
                 break;
             case "CHANNEL_DELETE":
                 _community.Close(d.GetProperty("id").GetString()!);

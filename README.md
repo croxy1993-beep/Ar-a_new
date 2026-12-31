@@ -61,6 +61,11 @@ Bir yönetici diğerine bu botla işlem yapamaz; Discord'un kendi menüsünden y
 - ARIA uygulamasında "Ahmet'i 10 dakika sustur" diyebilirsiniz; uygulamadan önce ekranda onay ister.
 - Bu özellikler için botu **Sunucu Yönetimi > Bot Kontrolü > Botu sunucuya ekle** ile yeniden yetkilendirin.
 
+## .help ve profil (1.6.0)
+Developer Portal > **Bot > Message Content Intent** açık olmalı (noktalı komutlar için).
+`.help`, `.profil`, `.profilduzenle`, `.biyografi`, `.baslik`, `.renk`, `.banner`, `.istatistik`, `.rank`, `.rozetler`.
+Avatar Discord hesabınızdan alınır. Mesaj içerikleri kaydedilmez; yalnızca sayılır.
+
 ## Telefon ve ev dışından bağlantı
 1. Bilgisayara ve telefona Tailscale (https://tailscale.com) kurup aynı hesapla girin. Port yönlendirmesi yapmayın.
 2. ARIA'da Ayarlar > Telefon'u açın, QR'ı okutun. QR tek kullanımlıktır ve 10 dakika geçerlidir.

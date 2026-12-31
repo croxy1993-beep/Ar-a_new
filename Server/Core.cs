@@ -62,6 +62,7 @@ public sealed class Data
     public List<Audit> Audits { get; set; } = new();
     public List<Session> Sessions { get; set; } = new();
     public List<Ticket> Tickets { get; set; } = new();
+    public List<Profile> Profiles { get; set; } = new();
     /// <summary>Ticket'larda etiketlenecek ek destekçiler (iki yönetici her zaman dahildir).</summary>
     public List<Helper> Staff { get; set; } = new();
 }

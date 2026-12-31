@@ -25,6 +25,7 @@ sealed class FakeDiscord
     public bool Down, RateLimitOnce;
     public WebSocket? Socket;
     public int Connections, CloseWith;
+    public bool NoContent;
     readonly HttpListener _l = new();
     readonly SemaphoreSlim _send = new(1, 1);
 
@@ -105,6 +106,7 @@ sealed class FakeDiscord
                 int op = m.GetProperty("op").GetInt32();
                 Received.Enqueue((op, m.GetProperty("d").Clone()));
                 if (op == 1) await Send(new { op = 11 });
+                if (op == 2 && NoContent && (m.GetProperty("d").GetProperty("intents").GetInt32() & 32768) != 0) { await ws.CloseOutputAsync((WebSocketCloseStatus)4014, "x", default); break; }
                 if (op == 2) await Send(new { op = 0, t = "READY", s = 1, d = new { session_id = "oturum1", resume_gateway_url = Ws } });
                 if (op == 6) await Send(new { op = 0, t = "RESUMED", s = 2, d = new { } });
             }
@@ -133,7 +135,7 @@ static class ServerTests
 
         // Gateway
         check("bot çevrimiçi oluyor", await Until(() => host.Gateway.State == "çevrimiçi"));
-        check("kimlik doğru niyetlerle gönderildi", fake.Received.Any(x => x.op == 2 && x.d.GetProperty("intents").GetInt32() == 519));
+        check("kimlik doğru niyetlerle gönderildi", fake.Received.Any(x => x.op == 2 && x.d.GetProperty("intents").GetInt32() == (1 | 2 | 4 | 128 | 512 | 32768)));
         check("/arya komutları sunucuya kaydedildi", await Until(() => fake.Calls.Any(x => x.method == "PUT" && x.path == $"/applications/{AriaIds.ClientId}/guilds/{AriaIds.GuildId}/commands")));
         check("kalp atışı gönderiliyor", await Until(() => fake.Received.Count(x => x.op == 1) >= 3));
         fake.Socket!.Abort();
@@ -339,6 +341,8 @@ static class ServerTests
         var (memberToken, _) = await Login(FakeDiscord.Guest);
         check("yönetici olmayan sesle yönetemiyor", (await Voice("ban", "u996", token: memberToken)).Contains("yalnızca"));
 
+        await ProfileTests.Run(check, fake, host, Until);
+
         // Kalıcılık ve hata durumları
         var reopened = new Database(Path.Combine(dir, "aria-db.json"));
         check("veritabanı yeniden açılınca kayıtlar duruyor", reopened.Read(d => d.Warnings.Count == 1 && d.Sessions.Count >= 1));
@@ -354,6 +358,11 @@ static class ServerTests
         await client.LogoutAsync(owner);
         check("çıkış yapılan oturum geçersiz", (await client.CheckAsync(owner)).state == SessionState.Denied);
         check("panel botu durdurabiliyor", (await client.AdminAsync("bot/stop")).Contains("durduruldu") && host.Gateway.State == "kapalı");
+        fake.NoContent = true;
+        await client.AdminAsync("bot/start");
+        check("Message Content kapalıysa bot yine bağlanıyor", await Until(() => host.Gateway.State == "çevrimiçi" && !host.Gateway.Content) && (await client.AdminAsync("status", false)).Contains("Message Content Intent"));
+        await client.AdminAsync("bot/stop");
+        fake.NoContent = false;
         fake.CloseWith = 4004;
         await client.AdminAsync("bot/start");
         check("geçersiz token'da sürekli denemiyor", await Until(() => host.Gateway.State.Contains("token geçersiz")) && await Until(() => !host.Gateway.Running));

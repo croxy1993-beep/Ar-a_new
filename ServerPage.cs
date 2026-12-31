@@ -341,7 +341,7 @@ public sealed class ServerPage : UserControl
         var row2 = new WrapPanel();
         row2.Children.Add(Ui.Button("Token ve Client Secret", () => new SetupWindow().Show()));
         row2.Children.Add(Ui.Button("Botu sunucuya ekle / izinleri yenile", () => Ui.Open(
-            $"https://discord.com/oauth2/authorize?client_id={AriaIds.ClientId}&scope=bot+applications.commands&permissions=1099780131863&guild_id={AriaIds.GuildId}")));
+            $"https://discord.com/oauth2/authorize?client_id={AriaIds.ClientId}&scope=bot+applications.commands&permissions=1099780148247&guild_id={AriaIds.GuildId}")));
         setup.Children.Add(row2);
         page.Children.Add(Card(setup));
 
