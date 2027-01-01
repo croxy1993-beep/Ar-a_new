@@ -66,6 +66,13 @@ Developer Portal > **Bot > Message Content Intent** açık olmalı (noktalı kom
 `.help`, `.profil`, `.profilduzenle`, `.biyografi`, `.baslik`, `.renk`, `.banner`, `.istatistik`, `.rank`, `.rozetler`.
 Avatar Discord hesabınızdan alınır. Mesaj içerikleri kaydedilmez; yalnızca sayılır.
 
+## Oyunlar (1.7.0)
+`.oyunlar` listeyi gösterir. Her kanalda aynı anda bir oyun oynanır; `.bitir` ile bitirilir.
+Puanlar XP'ye eklenir (kişi başı günde en çok 300). `.skor` oyun sıralaması.
+
+## Bot logosu
+`aria-discord-logo.png` dosyasını Developer Portal > Bot sayfasında profil resmi olarak yükleyin.
+
 ## Telefon ve ev dışından bağlantı
 1. Bilgisayara ve telefona Tailscale (https://tailscale.com) kurup aynı hesapla girin. Port yönlendirmesi yapmayın.
 2. ARIA'da Ayarlar > Telefon'u açın, QR'ı okutun. QR tek kullanımlıktır ve 10 dakika geçerlidir.

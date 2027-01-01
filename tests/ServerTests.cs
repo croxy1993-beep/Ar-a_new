@@ -74,6 +74,7 @@ sealed class FakeDiscord
         else if (path == "/users/@me") result = new { id = CodeUser, username = "kullanici" };
         else if (parts is ["guilds", var gid] ) result = new { approximate_member_count = 6, approximate_presence_count = 4, name = "Deneme Sunucusu", owner_id = Owner2, roles = new object[] { new { id = gid, name = "@everyone", position = 0 }, new { id = "777", name = "Ekip", position = 2 }, new { id = "888", name = "Alt Rol", position = 1 } } };
         else if (parts is ["guilds", _, "members"]) result = Members.Select(x => new { user = new { id = x.Key, username = "u" + x.Key[..3] }, roles = x.Value }).ToArray();
+        else if (parts is ["channels", _, "messages"] && c.Request.HttpMethod == "POST") result = new { id = "msg" + Calls.Count };
         else if (parts is ["guilds", _, "channels"] && c.Request.HttpMethod == "POST") result = new { id = "9000" + Calls.Count };
         else if (parts is ["guilds", _, "channels"]) result = new object[] { new { id = "42", type = 0, position = 0 } };
         else if (parts is ["channels", "42", "invites"]) result = new { code = "YENIDAVET" };
@@ -342,6 +343,7 @@ static class ServerTests
         check("yönetici olmayan sesle yönetemiyor", (await Voice("ban", "u996", token: memberToken)).Contains("yalnızca"));
 
         await ProfileTests.Run(check, fake, host, Until);
+        await GameTests.Run(check, fake, host, Until);
 
         // Kalıcılık ve hata durumları
         var reopened = new Database(Path.Combine(dir, "aria-db.json"));

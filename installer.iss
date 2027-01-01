@@ -1,5 +1,5 @@
 #ifndef AppVer
-  #define AppVer "1.6.0"
+  #define AppVer "1.7.0"
 #endif
 [Setup]
 AppName=Aria

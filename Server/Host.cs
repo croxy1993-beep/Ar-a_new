@@ -42,6 +42,8 @@ public sealed partial class ServerHost
     readonly Community _community;
     readonly Profiles _profiles;
     public Profiles Profiles => _profiles;
+    readonly Games _games;
+    public Games Games => _games;
 
     sealed class Login { public string Poll = "", Error = "", Token = ""; public DateTime Expires; public bool Used; }
     readonly ConcurrentDictionary<string, Login> _logins = new();
@@ -60,6 +62,8 @@ public sealed partial class ServerHost
         _community = new Community(_api, _db, Log);
         _commands.Panel = _community.PostPanelAsync;
         _profiles = new Profiles(_api, _db);
+        _games = new Games(_api, _db, _profiles, Log);
+        _profiles.Play = _games.CommandAsync;
         _gateway.Dispatch = OnDiscordAsync;
     }
 
@@ -127,10 +131,12 @@ public sealed partial class ServerHost
                 break;
             case "INTERACTION_CREATE":
                 if (d.GetProperty("type").GetInt32() == 2) await _commands.HandleAsync(d);
+                else if ((d.GetProperty("data").GetProperty("custom_id").GetString() ?? "").StartsWith("g:")) await _games.InteractionAsync(d);
                 else if (Profiles.Handles(d.GetProperty("data").GetProperty("custom_id").GetString() ?? "")) await _profiles.InteractionAsync(d);
                 else await _community.InteractionAsync(d);
                 break;
             case "MESSAGE_CREATE":
+                await _games.AnswerAsync(d);
                 if (!await _profiles.MessageAsync(d)) await _community.MessageAsync(d);
                 break;
             case "GUILD_CREATE":

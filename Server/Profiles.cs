@@ -20,9 +20,13 @@ public sealed class Profile
     /// <summary>XP getiren mesajlar: kişi başı dakikada en fazla bir.</summary>
     public int XpMessages { get; set; }
     public long VoiceSeconds { get; set; }
+    public int GamePoints { get; set; }
+    public int GameWins { get; set; }
+    public string GameDay { get; set; } = "";
+    public int GameToday { get; set; }
     public DateTime LastXp { get; set; }
 
-    public long Xp => XpMessages * 15L + VoiceSeconds / 60 * 5;
+    public long Xp => XpMessages * 15L + VoiceSeconds / 60 * 5 + GamePoints;
     /// <summary>n. seviyeye toplam 100·n² XP ile ulaşılır.</summary>
     public int Level => (int)Math.Floor(Math.Sqrt(Xp / 100.0));
 }
@@ -34,13 +38,31 @@ public sealed class Profiles
 {
     public static readonly (string Key, string Title, bool Admin)[] Categories =
     {
-        ("profil", "Profil ve kişiselleştirme", false), ("seviye", "Seviye, XP ve başarımlar", false),
+        ("oyun", "Eğlence ve mini oyunlar", false), ("profil", "Profil ve kişiselleştirme", false), ("seviye", "Seviye, XP ve başarımlar", false),
         ("ai", "Yapay zekâ", false), ("ticket", "Ticket ve destek", false), ("sunucu", "Sunucu araçları", false),
         ("mod", "Moderasyon", true)
     };
 
     public static readonly Command[] Commands =
     {
+        new(".oyunlar", ".oyunlar", "Bütün oyunların listesi.", "oyun"),
+        new(".bilgi", ".bilgi", "5 soruluk bilgi yarışması (düğmeyle).", "oyun"),
+        new(".dogruyanlis", ".dogruyanlis", "Doğru mu yanlış mı?", "oyun"),
+        new(".matematik", ".matematik", "Matematik yarışı, ilk doğru yazan alır.", "oyun"),
+        new(".emoji", ".emoji", "Emojilerden kelimeyi bul.", "oyun"),
+        new(".film", ".film", "Emojilerden film ya da dizi bul.", "oyun"),
+        new(".sarki", ".sarki", "Emoji ve sanatçı ipucundan şarkıyı bul.", "oyun"),
+        new(".zincir", ".zincir", "Kelime zinciri: son harfle devam et.", "oyun"),
+        new(".hafiza", ".hafiza", "Meyve sırasını aklında tut ve tekrarla.", "oyun"),
+        new(".refleks", ".refleks", "Düğme yeşil olunca ilk basan kazanır.", "oyun"),
+        new(".tkm", ".tkm  •  .tkm @kişi", "Taş, kâğıt, makas (bota ya da arkadaşa karşı).", "oyun"),
+        new(".duello", ".duello @kişi", "İki kişilik bilgi düellosu.", "oyun"),
+        new(".takimyarisi", ".takimyarisi", "Katıl düğmesiyle takım yarışması.", "oyun"),
+        new(".sesoyunu", ".sesoyunu", "Ses kanalında yasaklı kelimeyle anlatma oyunu.", "oyun"),
+        new(".takimkur", ".takimkur", "Ses kanalındakileri iki takıma böler.", "oyun"),
+        new(".neoynasak", ".neoynasak Valorant, CS2", "Ne oynayacağınızı seçer.", "oyun"),
+        new(".skor", ".skor", "Oyun puanı sıralaması.", "oyun"),
+        new(".bitir", ".bitir", "Bu kanaldaki oyunu bitirir (başlatan ya da yönetici).", "oyun"),
         new(".profil", ".profil [@kişi]", "Profil kartını gösterir.", "profil"),
         new(".profilduzenle", ".profilduzenle", "Düğmelerle profilini düzenle.", "profil"),
         new(".biyografi", ".biyografi Merhaba, ben...", "Biyografini yazar (en çok 200 karakter). `.biyografi sil`", "profil"),
@@ -76,6 +98,10 @@ public sealed class Profiles
     readonly Database _db;
     readonly Dictionary<string, DateTime> _lastCommand = new();
     readonly Dictionary<string, DateTime> _voice = new();
+    readonly Dictionary<string, string> _channel = new(); // kullanıcı -> ses kanalı
+    public Func<JsonElement, string, string, Task>? Play;
+    public string? ChannelOf(string user) { lock (_voice) return _channel.GetValueOrDefault(user); }
+    public List<string> MembersOf(string channel) { lock (_voice) return _channel.Where(c => c.Value == channel).Select(c => c.Key).ToList(); }
     string _afk = "";
     public Func<DateTime> Now = () => DateTime.UtcNow;
 
@@ -86,7 +112,7 @@ public sealed class Profiles
     static object Silent => new { parse = Array.Empty<string>(), replied_user = false };
 
     Profile Read(string user) => _db.Read(d => d.Profiles.FirstOrDefault(p => p.UserId == user)) ?? new Profile { UserId = user };
-    void Edit(string user, Action<Profile> change) => _db.Write(d =>
+    public void Edit(string user, Action<Profile> change) => _db.Write(d =>
     {
         var p = d.Profiles.FirstOrDefault(x => x.UserId == user);
         if (p is null) d.Profiles.Add(p = new Profile { UserId = user });
@@ -105,7 +131,7 @@ public sealed class Profiles
         if (S(g, "id") != AriaIds.GuildId) return;
         _afk = S(g, "afk_channel_id");
         // Kopukken ayrılanların süresi bilinmez: açık kayıtlar yazılmadan bırakılır.
-        lock (_voice) _voice.Clear();
+        lock (_voice) { _voice.Clear(); _channel.Clear(); }
         if (g.TryGetProperty("voice_states", out var states))
             foreach (var v in states.EnumerateArray()) Voice(v, false);
     }
@@ -123,6 +149,7 @@ public sealed class Profiles
         bool counts = channel.Length > 0 && channel != _afk && !Flag(v, "self_deaf") && !Flag(v, "deaf");
         lock (_voice)
         {
+            if (channel.Length > 0) _channel[user] = channel; else _channel.Remove(user);
             if (counts) { if (!_voice.ContainsKey(user)) _voice[user] = Now(); return; }
             if (_voice.Remove(user, out var since)) Edit(user, p => p.VoiceSeconds += (long)(Now() - since).TotalSeconds);
         }
@@ -137,7 +164,9 @@ public sealed class Profiles
         ("🎧", "Ses Dostu", "Seste 1 saat", p.VoiceSeconds >= 3600),
         ("🌙", "Gece Nöbetçisi", "Seste 24 saat", p.VoiceSeconds >= 86400),
         ("⭐", "Yükselen", "5. seviye", p.Level >= 5),
-        ("💎", "Efsane", "20. seviye", p.Level >= 20)
+        ("💎", "Efsane", "20. seviye", p.Level >= 20),
+        ("🎮", "Oyuncu", "5 oyun galibiyeti", p.GameWins >= 5),
+        ("🏆", "Şampiyon", "25 oyun galibiyeti", p.GameWins >= 25)
     };
 
     static string Span(long seconds) => $"{seconds / 3600} sa {seconds % 3600 / 60} dk";
@@ -150,7 +179,7 @@ public sealed class Profiles
         var user = S(author, "id");
         var text = S(m, "content").Trim();
         var parts = text.Split((char[]?)null, 2, StringSplitOptions.RemoveEmptyEntries);
-        var name = parts.Length > 0 ? parts[0].ToLower(CultureInfo.InvariantCulture).Replace('ı', 'i').Replace('ü', 'u').Replace('ş', 's') : "";
+        var name = parts.Length > 0 ? parts[0].ToLower(CultureInfo.InvariantCulture).Replace('ı', 'i').Replace('ü', 'u').Replace('ş', 's').Replace('ğ', 'g').Replace('ö', 'o').Replace('ç', 'c') : "";
         if (!Commands.Any(c => c.Name == name)) { Count(user); return false; }
 
         lock (_lastCommand)
@@ -171,6 +200,9 @@ public sealed class Profiles
 
         switch (name)
         {
+            case var game when Commands.Any(c => c.Name == game && c.Category == "oyun"):
+                if (Play != null) await Play(m, name, arg);
+                break;
             case ".help":
                 await Show(HelpHome(), HelpButtons(user, AriaIds.Owners.Contains(user)));
                 break;

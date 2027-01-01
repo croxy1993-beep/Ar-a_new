@@ -42,7 +42,7 @@ static class ProfileTests
         var help = await Say(User, ".help");
         check(".help menü açıyor", Embed(help).Length > 0 && Buttons(help).Contains("help:profil:0:" + User));
         check("üyeye yönetici kategorisi gösterilmiyor", !Buttons(help).Contains("help:mod"));
-        check("uygulanmamış kategoriler listede yok", !Profiles.Categories.Any(c => c.Title.Contains("Ekonomi") || c.Title.Contains("Müzik") || c.Title.Contains("Eğlence")));
+        check("uygulanmamış kategoriler listede yok", !Profiles.Categories.Any(c => c.Title.Contains("Ekonomi") || c.Title.Contains("Müzik")));
         check("yöneticiye yönetici kategorisi gösteriliyor", Buttons(await Say(Owner, ".help")).Contains("help:mod:0:" + Owner));
         var page = await Press(User, $"help:profil:0:{User}");
         check("kategori sayfası açıklama ve örnek içeriyor", page.type == 7 && page.body.Contains(".profilduzenle") && page.body.Contains("Sayfa 1/2"));
